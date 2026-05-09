@@ -52,11 +52,11 @@ void ADC0_Initialize(void)
 
     // Configure ADC0 module registers
     ADC0.CTRLB = (ADC_SAMPNUM_NONE_gc);             /* SAMPNUM (No accumulation) */
-    ADC0.CTRLC = (ADC_PRESC_DIV20_gc);              /* PRESC (CLK_PER divided by 20) */
+    ADC0.CTRLC = (ADC_PRESC_DIV12_gc);              /* PRESC (CLK_PER divided by 12) */
     ADC0.CTRLD = (ADC_INITDLY_DLY0_gc)              /* INITDLY (DLY0) */
 				|(ADC_SAMPDLY_DLY0_gc);             /* SAMPDLY (DLY0) */
     ADC0.CTRLE = (ADC_WINCM_NONE_gc);               /* WINCM (No Window Comparison) */
-    ADC0.SAMPCTRL = 0x0;                               /* SAMPLEN (0x0) */
+    ADC0.SAMPCTRL = 0xA;                               /* SAMPLEN (0xA) */
     ADC0.MUXPOS = (ADC_MUXPOS_AIN3_gc);              /* MUXPOS (AIN3) */
     ADC0.MUXNEG = (ADC_MUXNEG_GND_gc);               /* MUXNEG (GND) */
     ADC0.COMMAND = (0 << ADC_STCONV_bp)               /* STCONV (disabled) */

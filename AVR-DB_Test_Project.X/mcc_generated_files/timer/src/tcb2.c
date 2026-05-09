@@ -59,7 +59,7 @@ void TCB2_Initialize(void)
         | (0 << TCB_EDGE_bp)   // EDGE disabled
         | (0 << TCB_FILTER_bp);  // FILTER disabled
 
-    TCB2.CCMP = 0x4E20U;  // CCMP 0x4E20
+    TCB2.CCMP = 0x7D0U;  // CCMP 0x7D0
 
     TCB2.CNT = 0x0;  // CNT 0xNAN
 
