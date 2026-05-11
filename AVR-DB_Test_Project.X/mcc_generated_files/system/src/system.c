@@ -44,8 +44,10 @@ void SYSTEM_Initialize(void)
     TCA0_Initialize();
     TCB0_Initialize();
     TCB2_Initialize();
+    CCL_Initialize();
     DAC0_Initialize();
     DataStreamer_Initialize();
+    EVSYS_Initialize();
     OPAMP_Initialize();
     SLPCTRL_Initialize();
     USART0_Initialize();

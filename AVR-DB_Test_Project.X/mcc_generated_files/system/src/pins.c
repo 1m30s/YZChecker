@@ -36,6 +36,7 @@
 
 static void (*IO_PF1_InterruptHandler)(void);
 static void (*IO_PF0_InterruptHandler)(void);
+static void (*IO_PA6_InterruptHandler)(void);
 static void (*IO_PD1_InterruptHandler)(void);
 static void (*IO_PD2_InterruptHandler)(void);
 static void (*IO_PD5_InterruptHandler)(void);
@@ -57,7 +58,7 @@ void PIN_MANAGER_Initialize()
     PORTF.OUT = 0x1;
 
   /* DIR Registers Initialization */
-    PORTA.DIR = 0x13;
+    PORTA.DIR = 0x53;
     PORTC.DIR = 0x0;
     PORTD.DIR = 0x40;
     PORTF.DIR = 0x1;
@@ -98,7 +99,7 @@ void PIN_MANAGER_Initialize()
 
   /* PORTMUX Initialization */
     PORTMUX.ACROUTEA = 0x0;
-    PORTMUX.CCLROUTEA = 0x0;
+    PORTMUX.CCLROUTEA = 0x1;
     PORTMUX.EVSYSROUTEA = 0x0;
     PORTMUX.SPIROUTEA = 0x0;
     PORTMUX.TCAROUTEA = 0x0;
@@ -111,6 +112,7 @@ void PIN_MANAGER_Initialize()
   // register default ISC callback functions at runtime; use these methods to register a custom function
     IO_PF1_SetInterruptHandler(IO_PF1_DefaultInterruptHandler);
     IO_PF0_SetInterruptHandler(IO_PF0_DefaultInterruptHandler);
+    IO_PA6_SetInterruptHandler(IO_PA6_DefaultInterruptHandler);
     IO_PD1_SetInterruptHandler(IO_PD1_DefaultInterruptHandler);
     IO_PD2_SetInterruptHandler(IO_PD2_DefaultInterruptHandler);
     IO_PD5_SetInterruptHandler(IO_PD5_DefaultInterruptHandler);
@@ -148,6 +150,19 @@ void IO_PF0_DefaultInterruptHandler(void)
 {
     // add your IO_PF0 interrupt custom code
     // or set custom function using IO_PF0_SetInterruptHandler()
+}
+/**
+  Allows selecting an interrupt handler for IO_PA6 at application runtime
+*/
+void IO_PA6_SetInterruptHandler(void (* interruptHandler)(void)) 
+{
+    IO_PA6_InterruptHandler = interruptHandler;
+}
+
+void IO_PA6_DefaultInterruptHandler(void)
+{
+    // add your IO_PA6 interrupt custom code
+    // or set custom function using IO_PA6_SetInterruptHandler()
 }
 /**
   Allows selecting an interrupt handler for IO_PD1 at application runtime
@@ -282,6 +297,10 @@ void DEBUG_DefaultInterruptHandler(void)
 ISR(PORTA_PORT_vect)
 { 
     // Call the interrupt handler for the callback registered at runtime
+    if(VPORTA.INTFLAGS & PORT_INT6_bm)
+    {
+       IO_PA6_InterruptHandler(); 
+    }
     if(VPORTA.INTFLAGS & PORT_INT0_bm)
     {
        LED1_InterruptHandler(); 

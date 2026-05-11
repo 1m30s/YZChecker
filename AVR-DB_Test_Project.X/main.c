@@ -71,17 +71,82 @@ uint16_t DDS_GetNextValue()
 {
 	g_accumulator = (g_accumulator + g_curPhaseSpeed) % ((uint32_t)TABLE_SIZE << 8);
 	return g_sinTable[(uint16_t) (g_accumulator >> 8)];
+
 	static uint16_t a;
 	a ^= 0x3FF;
 	return a;
 }
 
 /////////////////////////////////////////////////////////
+// ADC
+/////////////////////////////////////////////////////////
+static uint16_t g_adcResult[8];
+#define ADC_STORAGE_SIZE 256 // samples
+// 10ksps (100us) x 1024 samples -> sufficient for 100Hz sine wave 
+static uint16_t g_adcStorage1[ADC_STORAGE_SIZE];
+static uint16_t g_adcStorage2[ADC_STORAGE_SIZE];
+static uint16_t g_adcStorage3[ADC_STORAGE_SIZE];
+volatile uint8_t  g_adcResultReady;
+static uint8_t g_adcStop;
+
+// 1 sequence = 10us (TCB0)
+static void ADC_Sequencer()
+{
+	// Sequencer
+	static uint8_t sequence;
+	static uint16_t pos; // adc buffer pos
+	if(g_adcStop)
+	{
+		sequence = pos = 0;
+		return;
+	}
+	switch(sequence)
+	{
+		case 0: // start conv
+			ADC0_ChannelSelect(ADC0_CHANNEL_AIN3);
+			ADC0_ConversionStart();
+			EVSYS_SoftwareEventASet(1); // Channel 0 (Set Latch)
+			break;
+		case 4: // end conv
+			g_adcStorage1[pos] = ADC0_ConversionResultGet();
+			break;
+		case 5: 
+			ADC0_ChannelSelect(ADC0_CHANNEL_AIN4);
+			ADC0_ConversionStart();
+			EVSYS_SoftwareEventASet(1); // Channel 0 (Set Latch)
+			break;
+		case 9:
+			g_adcStorage2[pos] = ADC0_ConversionResultGet();
+			break;
+		case 10:
+			ADC0_ChannelSelect(ADC0_CHANNEL_AIN7);
+			ADC0_ConversionStart();
+			EVSYS_SoftwareEventASet(1); // Channel 0 (Set Latch)
+			break;
+		case 14:
+			g_adcStorage3[pos] = ADC0_ConversionResultGet();
+			break;
+		case 15: // pos increment
+			if(++pos == ADC_STORAGE_SIZE/2)
+			{
+				g_adcResultReady |= 1; // former half
+			}
+			else if(pos >= ADC_STORAGE_SIZE)
+			{
+				pos = 0;
+				g_adcResultReady |= 2; // latter half
+				
+				g_adcStop = 1; // Stop conversion finished
+			}
+			break;
+	}
+	sequence = (sequence+1)&0xF; // 0-15
+}
+
+/////////////////////////////////////////////////////////
 // Callback
 /////////////////////////////////////////////////////////
 
-static uint16_t g_adcResult[8];
-volatile uint8_t  g_adcResultReady;
 // TCA0 Callback
 
 void TCA0_Callback() 
@@ -93,11 +158,16 @@ void TCA0_Callback()
 void TCB0_Callback() 
 {
 	DAC0_SetOutput(DDS_GetNextValue());
+	
+	ADC_Sequencer();
 }
 
-// fsps = 1ms
+#define ADC_MODE_DEBUG 0
+
+// fsps = 100us (10kHz)
 void TCB2_Callback() 
 {
+#if ADC_MODE_DEBUG
 	static uint8_t cnt;
 	if(++cnt >= 10)
 	{
@@ -109,6 +179,21 @@ void TCB2_Callback()
 		g_adcResultReady |= 1;
 		cnt = 0;
 	}
+#else
+	static uint16_t pos;
+	g_adcStorage1[pos] = ADC0_ChannelSelectAndConvert(ADC0_CHANNEL_AIN3);
+	g_adcStorage2[pos] = ADC0_ChannelSelectAndConvert(ADC0_CHANNEL_AIN4);
+	g_adcStorage3[pos] = ADC0_ChannelSelectAndConvert(ADC0_CHANNEL_AIN7);
+	if(++pos == ADC_STORAGE_SIZE/2)
+	{
+		g_adcResultReady |= 1; // former half
+	}
+	else if(pos >= ADC_STORAGE_SIZE)
+	{
+		pos = 0;
+		g_adcResultReady |= 2; // latter half
+	}
+#endif
 }
 
 #define PORTE                (*(PORT_t *) 0x0480) /* I/O Ports */
@@ -152,8 +237,15 @@ void CheckRegisterAccess()
 	else  printf("OPAMP2: NG\n");
 	(*pOP2) = tmp;
 }
+void PrintStatus()
+{
+	printf("Start\n");
+	printf("OP0 CAL = %d\n", OPAMP.OP0CAL);
+	printf("OP1 CAL = %d\n", OPAMP.OP1CAL);
+}
 int main(void)
 {
+	uint16_t i;
 	SYSTEM_Initialize();
 	
 	// Override VREF
@@ -162,11 +254,14 @@ int main(void)
 	// ALWAYSON disabled; REFSEL Internal 2.048V reference; 
 	VREF.ADC0REF = VREF_REFSEL_VDD_gc;
 	
+	// Override sample length
+	ADC0.SAMPCTRL = 10; // 16us/conversion
+	
 	// Setup ADC
 	// test: how it goes when convert over pull up pin
 	// AIN3 = PD3
-	PORTD_set_pin_pull_mode(3, PORT_PULL_UP);
-	PORTD_pin_set_isc(3, PORT_ISC_INTDISABLE_gc); // port input enable
+	//PORTD_set_pin_pull_mode(3, PORT_PULL_UP);
+	//PORTD_pin_set_isc(3, PORT_ISC_INTDISABLE_gc); // port input enable
 
 	// TCA0: For TCA overflow callback can be used for interval interrupt routine.
 	TCA0_OverflowCallbackRegister(TCA0_Callback);
@@ -177,18 +272,19 @@ int main(void)
 	TCB0_CaptureCallbackRegister(TCB0_Callback);
 	TCB0_Start();
 	DDS_SetPhase(1000); // 1kHz
-	DDS_SetPhase(100); // 100Hz
+	//DDS_SetPhase(100); // 100Hz
 	
 	// TCB2: ADC
 	TCB2_CaptureCallbackRegister(TCB2_Callback);
-	TCB2_Start();
+	//TCB2_Start();
+	TCB2_Stop(); // Not use TCB2
 
 	// Set TCB0 as most prior interrupt
 	CPUINT.LVL1VEC = 14; // See DS P.70
 
 	ENABLE_INTERRUPTS();
 	
-	printf("Start\n");
+	PrintStatus();
 	
 	// Check register access
 	//CheckRegisterAccess();
@@ -198,6 +294,7 @@ int main(void)
 		//_delay_ms(100);
 		//printf("A\n");
 		
+#if ADC_MODE_DEBUG
 		if(g_adcResultReady)
 		{
 			g_adcResultReady = 0;
@@ -224,5 +321,35 @@ int main(void)
 			WriteFrame();
 			*/
 		}
+#else
+		if(g_adcResultReady & 1)
+		{
+			g_adcResultReady &= ~1;
+			for(i=0; i<ADC_STORAGE_SIZE/2; i++)
+			{
+				// Generic
+				printf("%d,%d,%d\n", 
+						g_adcStorage1[i], g_adcStorage2[i],g_adcStorage3[i]);
+
+			}
+
+		}
+		if(g_adcResultReady & 2)
+		{
+			g_adcResultReady &= ~2;
+
+			for(i=ADC_STORAGE_SIZE/2; i<ADC_STORAGE_SIZE; i++)
+			{
+				// Generic
+				printf("%d,%d,%d\n", 
+						g_adcStorage1[i], g_adcStorage2[i],g_adcStorage3[i]);
+
+			}
+		}
+#endif
+		//EVSYS_SoftwareEventASet(1); // Channel 0 (Set Latch)
+		_delay_ms(100);
+		//EVSYS_SoftwareEventASet(2); // Channel 1 (Reset Latch)
+		g_adcStop = 0; // start next conversion sequence
 	}
 }

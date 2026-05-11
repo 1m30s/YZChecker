@@ -11,6 +11,9 @@
           <itemPath>mcc_generated_files/adc/adc0.h</itemPath>
           <itemPath>mcc_generated_files/adc/adc_types.h</itemPath>
         </logicalFolder>
+        <logicalFolder name="ccl" displayName="ccl" projectFiles="true">
+          <itemPath>mcc_generated_files/ccl/ccl.h</itemPath>
+        </logicalFolder>
         <logicalFolder name="dac" displayName="dac" projectFiles="true">
           <itemPath>mcc_generated_files/dac/dac0.h</itemPath>
         </logicalFolder>
@@ -19,6 +22,9 @@
                        projectFiles="true">
           <itemPath>mcc_generated_files/data_streamer/data_streamer.h</itemPath>
           <itemPath>mcc_generated_files/data_streamer/data_streamer_interface.h</itemPath>
+        </logicalFolder>
+        <logicalFolder name="evsys" displayName="evsys" projectFiles="true">
+          <itemPath>mcc_generated_files/evsys/evsys.h</itemPath>
         </logicalFolder>
         <logicalFolder name="opamp" displayName="opamp" projectFiles="true">
           <itemPath>mcc_generated_files/opamp/opamp.h</itemPath>
@@ -85,6 +91,11 @@
             <itemPath>mcc_generated_files/adc/src/adc0.c</itemPath>
           </logicalFolder>
         </logicalFolder>
+        <logicalFolder name="ccl" displayName="ccl" projectFiles="true">
+          <logicalFolder name="src" displayName="src" projectFiles="true">
+            <itemPath>mcc_generated_files/ccl/src/ccl.c</itemPath>
+          </logicalFolder>
+        </logicalFolder>
         <logicalFolder name="dac" displayName="dac" projectFiles="true">
           <logicalFolder name="src" displayName="src" projectFiles="true">
             <itemPath>mcc_generated_files/dac/src/dac0.c</itemPath>
@@ -98,6 +109,11 @@
             <itemPath>mcc_generated_files/data_streamer/src/data_streamer.c</itemPath>
           </logicalFolder>
           <itemPath>mcc_generated_files/data_streamer/data_streamer.ds</itemPath>
+        </logicalFolder>
+        <logicalFolder name="evsys" displayName="evsys" projectFiles="true">
+          <logicalFolder name="src" displayName="src" projectFiles="true">
+            <itemPath>mcc_generated_files/evsys/src/evsys.c</itemPath>
+          </logicalFolder>
         </logicalFolder>
         <logicalFolder name="opamp" displayName="opamp" projectFiles="true">
           <logicalFolder name="src" displayName="src" projectFiles="true">
