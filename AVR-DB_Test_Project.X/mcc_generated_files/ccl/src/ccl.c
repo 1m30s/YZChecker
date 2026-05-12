@@ -62,8 +62,8 @@ int8_t CCL_Initialize(void)
     //INSEL0 MASK; INSEL1 AC1; 
     CCL.LUT3CTRLB = 0x60;
 
-    //INSEL2 MASK; 
-    CCL.LUT3CTRLC = 0x0;
+    //INSEL2 AC2; 
+    CCL.LUT3CTRLC = 0x6;
 
     //SEQSEL RS; 
     CCL.SEQCTRL0 = 0x4;
@@ -80,8 +80,8 @@ int8_t CCL_Initialize(void)
     //TRUTH 2; 
     CCL.TRUTH2 = 0x2;
 
-    //TRUTH 4; 
-    CCL.TRUTH3 = 0x4;
+    //TRUTH 20; 
+    CCL.TRUTH3 = 0x14;
 
     //CLKSRC CLKPER; EDGEDET DIS; ENABLE enabled; FILTSEL DISABLE; OUTEN enabled; 
     CCL.LUT0CTRLA = 0x41;

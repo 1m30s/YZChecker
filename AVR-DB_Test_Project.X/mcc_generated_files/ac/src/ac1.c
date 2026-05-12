@@ -37,13 +37,13 @@ static ac_cb_t AC1_cb = NULL;
 
 int8_t AC1_Initialize(void)
 {
-    //WINSEL Select ACn+1 as upper limit in window compare; 
-    AC1.CTRLB = (uint8_t)0x1U;
+    //WINSEL Window function disabled; 
+    AC1.CTRLB = (uint8_t)0x0U;
 
     //DACREF 102; 
     AC1.DACREF = (uint8_t)0x66U;
     
-    //CMP disabled; INTMODE Window interrupt when input above both references; 
+    //CMP disabled; INTMODE Positive and negative inputs crosses; 
     AC1.INTCTRL = (uint8_t)0x0U;
     
     //INITVAL LOW; INVERT disabled; MUXNEG DAC Reference; MUXPOS Positive Pin 2;   
