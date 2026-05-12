@@ -45,15 +45,15 @@ void OPAMP_Initialize(void)
     //IRSEL FULL; 
     OPAMP.PWRCTRL = 0x0;
     
-    //OP0 Configuration : Cascaded Non-Inverting PGA
-    //OP0 Gain : 1.067
-    //Cascaded Non-Inverting PGA Gain : 1.138
+    //OP0 Configuration : Cascaded Inverting PGA
+    //OP0 Gain : -15
+    //Cascaded Inverting PGA Gain : 225
     
-    //MUXNEG Wiper from OPn's resistor ladder; MUXPOS Positive input pin for OPn; 
-    OPAMP.OP0INMUX = 0x10;
+    //MUXNEG Wiper from OPn's resistor ladder; MUXPOS VDD/2; 
+    OPAMP.OP0INMUX = 0x14;
     
-    //MUXBOT Ground; MUXTOP OPn output; MUXWIP R1 = 15R, R2 = 1R, R2/R1 = 0.07; 
-    OPAMP.OP0RESMUX = 0x15;
+    //MUXBOT Negative input pin for OPn; MUXTOP OPn output; MUXWIP R1 = 1R, R2 = 15R, R2/R1 = 15; 
+    OPAMP.OP0RESMUX = 0xE9;
     
     //ALWAYSON enabled; EVENTEN disabled; OUTMODE Output Driver in Normal Mode; RUNSTBY disabled; 
     OPAMP.OP0CTRLA = 0x5;
@@ -61,15 +61,15 @@ void OPAMP_Initialize(void)
     //SETTLE 127; 
     OPAMP.OP0SETTLE = 0x7F;
     
-    //OP1 Configuration : Cascaded Non-Inverting PGA
-    //OP1 Gain : 1.067
-    //Cascaded Non-Inverting PGA Gain : 1.138
+    //OP1 Configuration : Cascaded Inverting PGA
+    //OP1 Gain : -15
+    //Cascaded Inverting PGA Gain : 225
     
-    //MUXNEG Wiper from OPn's resistor ladder; MUXPOS Output from OP0; 
-    OPAMP.OP1INMUX = 0x15;
+    //MUXNEG Wiper from OPn's resistor ladder; MUXPOS VDD/2; 
+    OPAMP.OP1INMUX = 0x14;
     
-    //MUXBOT Ground; MUXTOP OPn output; MUXWIP R1 = 15R, R2 = 1R, R2/R1 = 0.07; 
-    OPAMP.OP1RESMUX = 0x15;
+    //MUXBOT Link OP[n-1] output; MUXTOP OPn output; MUXWIP R1 = 1R, R2 = 15R, R2/R1 = 15; 
+    OPAMP.OP1RESMUX = 0xF1;
     
     //ALWAYSON enabled; EVENTEN disabled; OUTMODE Output Driver in Normal Mode; RUNSTBY disabled; 
     OPAMP.OP1CTRLA = 0x5;
@@ -77,6 +77,7 @@ void OPAMP_Initialize(void)
     //SETTLE 127; 
     OPAMP.OP1SETTLE = 0x7F;
     
+    OPAMP_EnableSystem();
 }
 
 void OPAMP_EnableSystem(void)
@@ -89,12 +90,12 @@ void OPAMP_DisableSystem(void)
     OPAMP.CTRLA &= ~OPAMP_ENABLE_bm;
 }
 
-//OP0 Cascaded Non-Inverting PGA APIs
+//OP0 Cascaded Inverting PGA APIs
 
-void OPAMP_SetOP0PositiveInMux(OPAMP_OP0INMUX_MUXPOS_t value)
+void OPAMP_SetOP0BottomResMux(OPAMP_OP0RESMUX_MUXBOT_t value)
 {
-    OPAMP.OP0INMUX = (OPAMP.OP0INMUX & ~OPAMP_MUXPOS_gm) | value;
-}
+    OPAMP.OP0RESMUX = (OPAMP.OP0RESMUX & ~OPAMP_MUXBOT_gm) | value;
+}    
 
 void OPAMP_SetOP0WiperResMux(OPAMP_OP0RESMUX_MUXWIP_t value)
 {
@@ -119,7 +120,7 @@ void OPAMP_SetOP0OffsetCalibration(uint8_t calValue)
     OPAMP.OP0CAL = calValue;
 }
 
-//OP1 Cascaded Non-Inverting PGA APIs
+//OP1 Cascaded Inverting PGA APIs
 
 void OPAMP_SetOP1WiperResMux(OPAMP_OP1RESMUX_MUXWIP_t value)
 {

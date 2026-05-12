@@ -43,6 +43,8 @@ extern "C" {
 #include "../system/utils/compiler.h"
 #include "config_bits.h"
 #include "../system/pins.h"
+#include "../ac/ac1.h"
+#include "../ac/ac2.h"
 #include "../ccl/ccl.h"
 #include "../dac/dac0.h"
 #include "../data_streamer/data_streamer.h"

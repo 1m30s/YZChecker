@@ -36,14 +36,15 @@
 
 static void (*IO_PF1_InterruptHandler)(void);
 static void (*IO_PF0_InterruptHandler)(void);
+static void (*IO_PD4_InterruptHandler)(void);
 static void (*IO_PA6_InterruptHandler)(void);
-static void (*IO_PD1_InterruptHandler)(void);
+static void (*IO_PD3_InterruptHandler)(void);
 static void (*IO_PD2_InterruptHandler)(void);
 static void (*IO_PD5_InterruptHandler)(void);
 static void (*IO_PD6_InterruptHandler)(void);
-static void (*IO_PD3_InterruptHandler)(void);
-static void (*IO_PD4_InterruptHandler)(void);
+static void (*IO_PD1_InterruptHandler)(void);
 static void (*IO_PD7_InterruptHandler)(void);
+static void (*IO_PA7_InterruptHandler)(void);
 static void (*LED1_InterruptHandler)(void);
 static void (*LED2_InterruptHandler)(void);
 static void (*DEBUG_InterruptHandler)(void);
@@ -58,7 +59,7 @@ void PIN_MANAGER_Initialize()
     PORTF.OUT = 0x1;
 
   /* DIR Registers Initialization */
-    PORTA.DIR = 0x53;
+    PORTA.DIR = 0xD3;
     PORTC.DIR = 0x0;
     PORTD.DIR = 0x40;
     PORTF.DIR = 0x1;
@@ -81,10 +82,10 @@ void PIN_MANAGER_Initialize()
     PORTC.PIN6CTRL = 0x0;
     PORTC.PIN7CTRL = 0x0;
     PORTD.PIN0CTRL = 0x0;
-    PORTD.PIN1CTRL = 0x4;
+    PORTD.PIN1CTRL = 0x0;
     PORTD.PIN2CTRL = 0x4;
-    PORTD.PIN3CTRL = 0x0;
-    PORTD.PIN4CTRL = 0x0;
+    PORTD.PIN3CTRL = 0x4;
+    PORTD.PIN4CTRL = 0x4;
     PORTD.PIN5CTRL = 0x4;
     PORTD.PIN6CTRL = 0x0;
     PORTD.PIN7CTRL = 0x0;
@@ -100,7 +101,7 @@ void PIN_MANAGER_Initialize()
   /* PORTMUX Initialization */
     PORTMUX.ACROUTEA = 0x0;
     PORTMUX.CCLROUTEA = 0x1;
-    PORTMUX.EVSYSROUTEA = 0x0;
+    PORTMUX.EVSYSROUTEA = 0x1;
     PORTMUX.SPIROUTEA = 0x0;
     PORTMUX.TCAROUTEA = 0x0;
     PORTMUX.TCBROUTEA = 0x0;
@@ -112,14 +113,15 @@ void PIN_MANAGER_Initialize()
   // register default ISC callback functions at runtime; use these methods to register a custom function
     IO_PF1_SetInterruptHandler(IO_PF1_DefaultInterruptHandler);
     IO_PF0_SetInterruptHandler(IO_PF0_DefaultInterruptHandler);
+    IO_PD4_SetInterruptHandler(IO_PD4_DefaultInterruptHandler);
     IO_PA6_SetInterruptHandler(IO_PA6_DefaultInterruptHandler);
-    IO_PD1_SetInterruptHandler(IO_PD1_DefaultInterruptHandler);
+    IO_PD3_SetInterruptHandler(IO_PD3_DefaultInterruptHandler);
     IO_PD2_SetInterruptHandler(IO_PD2_DefaultInterruptHandler);
     IO_PD5_SetInterruptHandler(IO_PD5_DefaultInterruptHandler);
     IO_PD6_SetInterruptHandler(IO_PD6_DefaultInterruptHandler);
-    IO_PD3_SetInterruptHandler(IO_PD3_DefaultInterruptHandler);
-    IO_PD4_SetInterruptHandler(IO_PD4_DefaultInterruptHandler);
+    IO_PD1_SetInterruptHandler(IO_PD1_DefaultInterruptHandler);
     IO_PD7_SetInterruptHandler(IO_PD7_DefaultInterruptHandler);
+    IO_PA7_SetInterruptHandler(IO_PA7_DefaultInterruptHandler);
     LED1_SetInterruptHandler(LED1_DefaultInterruptHandler);
     LED2_SetInterruptHandler(LED2_DefaultInterruptHandler);
     DEBUG_SetInterruptHandler(DEBUG_DefaultInterruptHandler);
@@ -152,6 +154,19 @@ void IO_PF0_DefaultInterruptHandler(void)
     // or set custom function using IO_PF0_SetInterruptHandler()
 }
 /**
+  Allows selecting an interrupt handler for IO_PD4 at application runtime
+*/
+void IO_PD4_SetInterruptHandler(void (* interruptHandler)(void)) 
+{
+    IO_PD4_InterruptHandler = interruptHandler;
+}
+
+void IO_PD4_DefaultInterruptHandler(void)
+{
+    // add your IO_PD4 interrupt custom code
+    // or set custom function using IO_PD4_SetInterruptHandler()
+}
+/**
   Allows selecting an interrupt handler for IO_PA6 at application runtime
 */
 void IO_PA6_SetInterruptHandler(void (* interruptHandler)(void)) 
@@ -165,17 +180,17 @@ void IO_PA6_DefaultInterruptHandler(void)
     // or set custom function using IO_PA6_SetInterruptHandler()
 }
 /**
-  Allows selecting an interrupt handler for IO_PD1 at application runtime
+  Allows selecting an interrupt handler for IO_PD3 at application runtime
 */
-void IO_PD1_SetInterruptHandler(void (* interruptHandler)(void)) 
+void IO_PD3_SetInterruptHandler(void (* interruptHandler)(void)) 
 {
-    IO_PD1_InterruptHandler = interruptHandler;
+    IO_PD3_InterruptHandler = interruptHandler;
 }
 
-void IO_PD1_DefaultInterruptHandler(void)
+void IO_PD3_DefaultInterruptHandler(void)
 {
-    // add your IO_PD1 interrupt custom code
-    // or set custom function using IO_PD1_SetInterruptHandler()
+    // add your IO_PD3 interrupt custom code
+    // or set custom function using IO_PD3_SetInterruptHandler()
 }
 /**
   Allows selecting an interrupt handler for IO_PD2 at application runtime
@@ -217,30 +232,17 @@ void IO_PD6_DefaultInterruptHandler(void)
     // or set custom function using IO_PD6_SetInterruptHandler()
 }
 /**
-  Allows selecting an interrupt handler for IO_PD3 at application runtime
+  Allows selecting an interrupt handler for IO_PD1 at application runtime
 */
-void IO_PD3_SetInterruptHandler(void (* interruptHandler)(void)) 
+void IO_PD1_SetInterruptHandler(void (* interruptHandler)(void)) 
 {
-    IO_PD3_InterruptHandler = interruptHandler;
+    IO_PD1_InterruptHandler = interruptHandler;
 }
 
-void IO_PD3_DefaultInterruptHandler(void)
+void IO_PD1_DefaultInterruptHandler(void)
 {
-    // add your IO_PD3 interrupt custom code
-    // or set custom function using IO_PD3_SetInterruptHandler()
-}
-/**
-  Allows selecting an interrupt handler for IO_PD4 at application runtime
-*/
-void IO_PD4_SetInterruptHandler(void (* interruptHandler)(void)) 
-{
-    IO_PD4_InterruptHandler = interruptHandler;
-}
-
-void IO_PD4_DefaultInterruptHandler(void)
-{
-    // add your IO_PD4 interrupt custom code
-    // or set custom function using IO_PD4_SetInterruptHandler()
+    // add your IO_PD1 interrupt custom code
+    // or set custom function using IO_PD1_SetInterruptHandler()
 }
 /**
   Allows selecting an interrupt handler for IO_PD7 at application runtime
@@ -254,6 +256,19 @@ void IO_PD7_DefaultInterruptHandler(void)
 {
     // add your IO_PD7 interrupt custom code
     // or set custom function using IO_PD7_SetInterruptHandler()
+}
+/**
+  Allows selecting an interrupt handler for IO_PA7 at application runtime
+*/
+void IO_PA7_SetInterruptHandler(void (* interruptHandler)(void)) 
+{
+    IO_PA7_InterruptHandler = interruptHandler;
+}
+
+void IO_PA7_DefaultInterruptHandler(void)
+{
+    // add your IO_PA7 interrupt custom code
+    // or set custom function using IO_PA7_SetInterruptHandler()
 }
 /**
   Allows selecting an interrupt handler for LED1 at application runtime
@@ -301,6 +316,10 @@ ISR(PORTA_PORT_vect)
     {
        IO_PA6_InterruptHandler(); 
     }
+    if(VPORTA.INTFLAGS & PORT_INT7_bm)
+    {
+       IO_PA7_InterruptHandler(); 
+    }
     if(VPORTA.INTFLAGS & PORT_INT0_bm)
     {
        LED1_InterruptHandler(); 
@@ -326,9 +345,13 @@ ISR(PORTC_PORT_vect)
 ISR(PORTD_PORT_vect)
 { 
     // Call the interrupt handler for the callback registered at runtime
-    if(VPORTD.INTFLAGS & PORT_INT1_bm)
+    if(VPORTD.INTFLAGS & PORT_INT4_bm)
     {
-       IO_PD1_InterruptHandler(); 
+       IO_PD4_InterruptHandler(); 
+    }
+    if(VPORTD.INTFLAGS & PORT_INT3_bm)
+    {
+       IO_PD3_InterruptHandler(); 
     }
     if(VPORTD.INTFLAGS & PORT_INT2_bm)
     {
@@ -342,13 +365,9 @@ ISR(PORTD_PORT_vect)
     {
        IO_PD6_InterruptHandler(); 
     }
-    if(VPORTD.INTFLAGS & PORT_INT3_bm)
+    if(VPORTD.INTFLAGS & PORT_INT1_bm)
     {
-       IO_PD3_InterruptHandler(); 
-    }
-    if(VPORTD.INTFLAGS & PORT_INT4_bm)
-    {
-       IO_PD4_InterruptHandler(); 
+       IO_PD1_InterruptHandler(); 
     }
     if(VPORTD.INTFLAGS & PORT_INT7_bm)
     {

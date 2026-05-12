@@ -62,15 +62,15 @@ void OPAMP_EnableSystem(void);
  */
 void OPAMP_DisableSystem(void);
         
-//OP0 Cascaded Non-Inverting PGA APIs
+//OP0 Cascaded Inverting PGA APIs
 
 /**
  * @ingroup opamp
- * @brief Sets the OP0 positive input.
- * @param value - Desired positive input. For the available positive inputs, refer to the OPAMP_MUXPOS_t enum from the device header file.
+ * @brief Sets the bottom resistor connection of the OP0 internal resistor ladder.
+ * @param value - Desired bottom resistor connection. For the available bottom resistor connections, refer to the OPAMP_MUXBOT_t enum in the device header file.
  * @return None.
  */
-void OPAMP_SetOP0PositiveInMux(OPAMP_OP0INMUX_MUXPOS_t value);
+void OPAMP_SetOP0BottomResMux(OPAMP_OP0RESMUX_MUXBOT_t value);
 
 /**
  * @ingroup opamp
@@ -105,7 +105,7 @@ bool OPAMP_IsOP0Settled(void);
  */
 void OPAMP_SetOP0OffsetCalibration(uint8_t calValue);
 
-//OP1 Cascaded Non-Inverting PGA APIs
+//OP1 Cascaded Inverting PGA APIs
 
 /**
  * @ingroup opamp

@@ -56,11 +56,11 @@ int8_t CCL_Initialize(void)
     //INSEL0 EVENTA; INSEL1 MASK; 
     CCL.LUT2CTRLB = 0x3;
 
-    //INSEL2 LINK; 
-    CCL.LUT2CTRLC = 0x2;
+    //INSEL2 MASK; 
+    CCL.LUT2CTRLC = 0x0;
 
-    //INSEL0 MASK; INSEL1 MASK; 
-    CCL.LUT3CTRLB = 0x0;
+    //INSEL0 MASK; INSEL1 AC1; 
+    CCL.LUT3CTRLB = 0x60;
 
     //INSEL2 MASK; 
     CCL.LUT3CTRLC = 0x0;
@@ -77,11 +77,11 @@ int8_t CCL_Initialize(void)
     //TRUTH 2; 
     CCL.TRUTH1 = 0x2;
 
-    //TRUTH 34; 
-    CCL.TRUTH2 = 0x22;
+    //TRUTH 2; 
+    CCL.TRUTH2 = 0x2;
 
-    //TRUTH 0; 
-    CCL.TRUTH3 = 0x0;
+    //TRUTH 4; 
+    CCL.TRUTH3 = 0x4;
 
     //CLKSRC CLKPER; EDGEDET DIS; ENABLE enabled; FILTSEL DISABLE; OUTEN enabled; 
     CCL.LUT0CTRLA = 0x41;
@@ -89,11 +89,11 @@ int8_t CCL_Initialize(void)
     //CLKSRC CLKPER; EDGEDET DIS; ENABLE enabled; FILTSEL DISABLE; OUTEN disabled; 
     CCL.LUT1CTRLA = 0x1;
 
-    //CLKSRC IN2; EDGEDET EN; ENABLE disabled; FILTSEL SYNCH; OUTEN disabled; 
-    CCL.LUT2CTRLA = 0x92;
+    //CLKSRC IN2; EDGEDET DIS; ENABLE enabled; FILTSEL DISABLE; OUTEN disabled; 
+    CCL.LUT2CTRLA = 0x3;
 
-    //CLKSRC CLKPER; EDGEDET DIS; ENABLE disabled; FILTSEL DISABLE; OUTEN disabled; 
-    CCL.LUT3CTRLA = 0x0;
+    //CLKSRC CLKPER; EDGEDET DIS; ENABLE enabled; FILTSEL DISABLE; OUTEN disabled; 
+    CCL.LUT3CTRLA = 0x1;
 
     //ENABLE enabled; RUNSTDBY enabled; 
     CCL.CTRLA = 0x41;

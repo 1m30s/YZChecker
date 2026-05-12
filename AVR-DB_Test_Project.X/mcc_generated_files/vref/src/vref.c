@@ -34,8 +34,8 @@
 
 int8_t VREF_Initialize(void)
 {
-    // ALWAYSON disabled; REFSEL Internal 1.024V reference; 
-    VREF.ACREF = 0x0;
+    // ALWAYSON disabled; REFSEL VDD as reference; 
+    VREF.ACREF = 0x5;
     
     // ALWAYSON disabled; REFSEL Internal 2.048V reference; 
     VREF.ADC0REF = 0x1;

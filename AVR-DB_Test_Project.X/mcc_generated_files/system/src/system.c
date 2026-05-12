@@ -44,6 +44,8 @@ void SYSTEM_Initialize(void)
     TCA0_Initialize();
     TCB0_Initialize();
     TCB2_Initialize();
+    AC1_Initialize();
+    AC2_Initialize();
     CCL_Initialize();
     DAC0_Initialize();
     DataStreamer_Initialize();

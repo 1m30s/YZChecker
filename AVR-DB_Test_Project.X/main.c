@@ -44,6 +44,16 @@
     Main application
 */
 
+#define ADC_MODE_DEBUG 0
+// ADC_DEBUG_MODE
+// 0: Normal operation
+// 1: For test use
+// 2: ADC sample dump into UART
+
+#define ADC_CONVERSION_SIGNAL 0
+// 0: Normal operation
+// 1: Output adc conv to PA6 (LUT0)
+
 /////////////////////////////////////////////////////////
 // DDS
 /////////////////////////////////////////////////////////
@@ -54,7 +64,7 @@ const uint16_t g_sinTable[TABLE_SIZE] =
 {
 #include "sin_table.txt"
 };
-#define DDS_INTERVAL_HZ 100000 // 100 kHz (Timer Interval)
+#define DDS_INTERVAL_HZ 80000 // 80 kHz (Timer Interval)
 // accum
 static uint32_t g_accumulator;
 static uint16_t g_curPhaseSpeed;
@@ -89,6 +99,12 @@ static uint16_t g_adcStorage3[ADC_STORAGE_SIZE];
 volatile uint8_t  g_adcResultReady;
 static uint8_t g_adcStop;
 
+#if ADC_CONVERSION_SIGNAL
+#define ADC_CONV_START() ;
+#else
+#define ADC_CONV_START() EVSYS_SoftwareEventASet(1); // Channel 0 (Set Latch)
+#endif
+
 // 1 sequence = 10us (TCB0)
 static void ADC_Sequencer()
 {
@@ -105,7 +121,7 @@ static void ADC_Sequencer()
 		case 0: // start conv
 			ADC0_ChannelSelect(ADC0_CHANNEL_AIN3);
 			ADC0_ConversionStart();
-			EVSYS_SoftwareEventASet(1); // Channel 0 (Set Latch)
+			ADC_CONV_START();
 			break;
 		case 4: // end conv
 			g_adcStorage1[pos] = ADC0_ConversionResultGet();
@@ -113,7 +129,7 @@ static void ADC_Sequencer()
 		case 5: 
 			ADC0_ChannelSelect(ADC0_CHANNEL_AIN4);
 			ADC0_ConversionStart();
-			EVSYS_SoftwareEventASet(1); // Channel 0 (Set Latch)
+			ADC_CONV_START();
 			break;
 		case 9:
 			g_adcStorage2[pos] = ADC0_ConversionResultGet();
@@ -121,7 +137,7 @@ static void ADC_Sequencer()
 		case 10:
 			ADC0_ChannelSelect(ADC0_CHANNEL_AIN7);
 			ADC0_ConversionStart();
-			EVSYS_SoftwareEventASet(1); // Channel 0 (Set Latch)
+			ADC_CONV_START();
 			break;
 		case 14:
 			g_adcStorage3[pos] = ADC0_ConversionResultGet();
@@ -162,12 +178,11 @@ void TCB0_Callback()
 	ADC_Sequencer();
 }
 
-#define ADC_MODE_DEBUG 0
 
 // fsps = 100us (10kHz)
 void TCB2_Callback() 
 {
-#if ADC_MODE_DEBUG
+#if (ADC_MODE_DEBUG == 1)
 	static uint8_t cnt;
 	if(++cnt >= 10)
 	{
