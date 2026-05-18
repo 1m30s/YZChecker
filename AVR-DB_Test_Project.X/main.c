@@ -39,12 +39,27 @@
 #include "util/delay.h"
 #include "avr/pgmspace.h"
 #include "avr/sleep.h"
+#include "avr/eeprom.h"
 
+struct sEEPData{
+	uint8_t d[16];
+};
+struct EEMEM sEEPData e_structData;
+uint8_t EEMEM e_data = 0;
+
+void EEP_Access()
+{
+	uint8_t a = eeprom_read_byte(&e_data);
+	eeprom_write_byte(&e_data, a);
+	struct sEEPData d;
+	eeprom_read_block(&d, &e_structData, sizeof(struct sEEPData));
+	eeprom_write_block(&d, &e_structData, sizeof(struct sEEPData));
+}
 /*
     Main application
 */
 
-#define ADC_MODE_DEBUG 0
+#define ADC_MODE_DEBUG 2
 // ADC_DEBUG_MODE
 // 0: Normal operation
 // 1: For test use
@@ -53,6 +68,13 @@
 #define ADC_CONVERSION_SIGNAL 0
 // 0: Normal operation
 // 1: Output adc conv to PA6 (LUT0)
+
+// Note: Storage size must be multiple of signal wavelength
+#define ADC_STORAGE_SIZE 256 // samples
+static int16_t g_adcRefSignal[ADC_STORAGE_SIZE * 2];
+static int16_t* g_adcRefI, * g_adcRefQ;
+static uint16_t g_refSignalSize;
+
 
 /////////////////////////////////////////////////////////
 // DDS
@@ -64,16 +86,33 @@ const uint16_t g_sinTable[TABLE_SIZE] =
 {
 #include "sin_table.txt"
 };
-#define DDS_INTERVAL_HZ 80000 // 80 kHz (Timer Interval)
+#define DDS_INTERVAL_HZ 80000 // 80 kHz (Timer Interval); should be 16*N
+#define ADC_INTERVAL_HZ (DDS_INTERVAL_HZ/16)
 // accum
 static uint32_t g_accumulator;
 static uint16_t g_curPhaseSpeed;
+
+uint16_t DDS_GetNextValue();
 
 // freq: frequency in Hz
 void DDS_SetPhase(uint16_t freq)
 {
 	// freq -> phaseSpeed
-	uint16_t ps = (uint32_t) freq * TABLE_SIZE * 256 / DDS_INTERVAL_HZ;
+	uint16_t ps;
+	ps = (uint32_t) freq * TABLE_SIZE * 256 / ADC_INTERVAL_HZ;
+	g_curPhaseSpeed = ps;
+	
+	// Update ADC Reference Signal
+	uint16_t i;
+	for(i=0; i<sizeof(g_adcRefSignal)/sizeof(g_adcRefSignal[0]); i++)
+	{
+		g_adcRefSignal[i] = (int16_t)DDS_GetNextValue() - 512;
+	}
+	g_adcRefI = g_adcRefSignal;
+	uint16_t idx = ADC_INTERVAL_HZ / freq / 4; // 90d index
+	g_adcRefQ = &g_adcRefSignal[idx];
+	
+	ps = (uint32_t) freq * TABLE_SIZE * 256 / DDS_INTERVAL_HZ;
 	g_curPhaseSpeed = ps;
 }
 
@@ -91,19 +130,76 @@ uint16_t DDS_GetNextValue()
 // ADC
 /////////////////////////////////////////////////////////
 static uint16_t g_adcResult[8];
-#define ADC_STORAGE_SIZE 256 // samples
 // 10ksps (100us) x 1024 samples -> sufficient for 100Hz sine wave 
-static uint16_t g_adcStorage1[ADC_STORAGE_SIZE];
-static uint16_t g_adcStorage2[ADC_STORAGE_SIZE];
-static uint16_t g_adcStorage3[ADC_STORAGE_SIZE];
+static uint16_t g_adcStorage1[ADC_STORAGE_SIZE]; // AIN3/2/5 (MEASURE)
+static uint16_t g_adcStorage2[ADC_STORAGE_SIZE]; // AIN4 (COMP)
+static uint16_t g_adcStorage3[ADC_STORAGE_SIZE]; // AIN7 (REF)
 volatile uint8_t  g_adcResultReady;
 static uint8_t g_adcStop;
+
+uint8_t g_measureCh = 5; // AIN3: x1, AIN2: x15, AIN5: x225
 
 #if ADC_CONVERSION_SIGNAL
 #define ADC_CONV_START() ;
 #else
 #define ADC_CONV_START() EVSYS_SoftwareEventASet(1); // Channel 0 (Set Latch)
 #endif
+
+#define ADC_RESOLUTION 4096
+
+void ADC_SetPGAGain(uint8_t gain) // 0: x1, 1: x15, 2: x225
+{
+	if(gain == 0)
+	{
+		g_measureCh = 3;
+	}
+	else if(gain == 1)
+	{
+		g_measureCh = 2;
+	}
+	else
+	{
+		g_measureCh = 5;
+	}
+}
+uint8_t ADC_GetPGAGain()
+{
+	if(g_measureCh == 5) return 15*15;
+	else if(g_measureCh == 2) return 15;
+	else return 1;
+}
+
+uint8_t ADC_GetNextGain()
+{
+#define ADC_OVF_0 128
+#define ADC_OVF_1 (ADC_RESOLUTION-128)
+#define ADC_UNDER (ADC_RESOLUTION/12)// diff between avg
+	uint8_t curCh = g_measureCh;
+	uint16_t i;
+	uint32_t avg = 0, mean = 0;
+	uint8_t  over_under = 0;
+	for(i=0; i<ADC_STORAGE_SIZE; i++)
+	{
+		uint16_t d = g_adcStorage1[i];
+		if(d > ADC_OVF_1) over_under = 1;
+		else if(d < ADC_OVF_0) over_under = 1;
+		avg += d;
+	}
+	avg /= ADC_STORAGE_SIZE;
+	for(i=0; i<ADC_STORAGE_SIZE; i++)
+	{
+		uint16_t d = g_adcStorage1[i];
+		if(d > avg) mean += d - avg;
+		else mean += avg - d;
+	}
+	mean /= ADC_STORAGE_SIZE;
+	
+	if(mean < ADC_UNDER) over_under = 2;
+	if(over_under == 1 && curCh < 2) curCh ++;
+	else if(over_under == 2 && curCh > 0) curCh --;
+
+	return curCh;
+}
 
 // 1 sequence = 10us (TCB0)
 static void ADC_Sequencer()
@@ -119,7 +215,7 @@ static void ADC_Sequencer()
 	switch(sequence)
 	{
 		case 0: // start conv
-			ADC0_ChannelSelect(ADC0_CHANNEL_AIN3);
+			ADC0_ChannelSelect(g_measureCh); // After PGA
 			ADC0_ConversionStart();
 			ADC_CONV_START();
 			break;
@@ -127,7 +223,7 @@ static void ADC_Sequencer()
 			g_adcStorage1[pos] = ADC0_ConversionResultGet();
 			break;
 		case 5: 
-			ADC0_ChannelSelect(ADC0_CHANNEL_AIN4);
+			ADC0_ChannelSelect(ADC0_CHANNEL_AIN4); // COMP
 			ADC0_ConversionStart();
 			ADC_CONV_START();
 			break;
@@ -135,7 +231,7 @@ static void ADC_Sequencer()
 			g_adcStorage2[pos] = ADC0_ConversionResultGet();
 			break;
 		case 10:
-			ADC0_ChannelSelect(ADC0_CHANNEL_AIN7);
+			ADC0_ChannelSelect(ADC0_CHANNEL_AIN7); // REF
 			ADC0_ConversionStart();
 			ADC_CONV_START();
 			break;
@@ -157,6 +253,51 @@ static void ADC_Sequencer()
 			break;
 	}
 	sequence = (sequence+1)&0xF; // 0-15
+}
+
+/////////////////////////////////////////////////////////
+// Signal Processing
+/////////////////////////////////////////////////////////
+struct sResultData
+{
+	float impRe, impIm; // ohm
+};
+// BPF + DC Cut
+void DSP_ApplyBPF(int16_t* seqData, uint16_t length)
+{
+}
+
+void DSP_GetIQ(const int16_t* seqData, const int16_t* refSignalI, const int16_t* refSignalQ, uint16_t length,
+		float* pResultI, float* pResultQ)
+{
+	uint32_t val_i = 0, val_q = 0;
+	uint16_t i;
+	for(i=0; i<length; i++)
+	{
+		val_i += ((int32_t)seqData[i] * refSignalI[i]) / 512;
+		val_q += ((int32_t)seqData[i] * refSignalQ[i]) / 512;
+	}
+	*pResultI = (float) val_i / length;
+	*pResultQ = (float) val_q / length;
+}
+
+uint8_t DSP_AnalyzeChannelData(struct sResultData* pResult)
+{
+	const int16_t* meas = g_adcStorage1; // measured signal
+	const int16_t* ref  = g_adcStorage3; // phase and gain ref
+	DSP_ApplyBPF(meas, ADC_STORAGE_SIZE); // Measure
+	DSP_ApplyBPF(ref,  ADC_STORAGE_SIZE); // Ref
+	
+	float ref_i, ref_q;
+	float meas_i, meas_q;
+	DSP_GetIQ(ref, g_adcRefI, g_adcRefQ, ADC_STORAGE_SIZE, &ref_i, &ref_q);
+	DSP_GetIQ(meas, g_adcRefI, g_adcRefQ, ADC_STORAGE_SIZE, &meas_i, &meas_q);
+	
+	printf("Gain=%d, Ref IQ = %d,%d / Meas IQ = %d,%d\n", 
+		ADC_GetPGAGain(),
+		(int)ref_i, (int)ref_q, (int)meas_i, (int)meas_q);
+	
+	return 0;
 }
 
 /////////////////////////////////////////////////////////
@@ -194,7 +335,7 @@ void TCB2_Callback()
 		g_adcResultReady |= 1;
 		cnt = 0;
 	}
-#else
+#elif(ADC_MODE_DEBUG == 2)
 	static uint16_t pos;
 	g_adcStorage1[pos] = ADC0_ChannelSelectAndConvert(ADC0_CHANNEL_AIN3);
 	g_adcStorage2[pos] = ADC0_ChannelSelectAndConvert(ADC0_CHANNEL_AIN4);
@@ -258,6 +399,14 @@ void PrintStatus()
 	printf("OP0 CAL = %d\n", OPAMP.OP0CAL);
 	printf("OP1 CAL = %d\n", OPAMP.OP1CAL);
 }
+static void PrintADC(uint16_t i)
+{
+	// Generic
+	printf("%d,%d,%d,%d,%d\n", 
+			g_adcStorage1[i], g_adcStorage2[i],g_adcStorage3[i],
+//			(int32_t)g_adcStorage1[i]*g_adcRefI[i]/512, (int32_t)g_adcStorage1[i]*g_adcRefQ[i]/512);
+			g_adcRefI[i],g_adcRefQ[i]);
+}
 int main(void)
 {
 	uint16_t i;
@@ -287,7 +436,7 @@ int main(void)
 	TCB0_CaptureCallbackRegister(TCB0_Callback);
 	TCB0_Start();
 	DDS_SetPhase(1000); // 1kHz
-	//DDS_SetPhase(100); // 100Hz
+	DDS_SetPhase(100); // 100Hz
 	
 	// TCB2: ADC
 	TCB2_CaptureCallbackRegister(TCB2_Callback);
@@ -309,7 +458,7 @@ int main(void)
 		//_delay_ms(100);
 		//printf("A\n");
 		
-#if ADC_MODE_DEBUG
+#if (ADC_MODE_DEBUG == 1)
 		if(g_adcResultReady)
 		{
 			g_adcResultReady = 0;
@@ -336,15 +485,13 @@ int main(void)
 			WriteFrame();
 			*/
 		}
-#else
+#elif(ADC_MODE_DEBUG == 2)
 		if(g_adcResultReady & 1)
 		{
 			g_adcResultReady &= ~1;
 			for(i=0; i<ADC_STORAGE_SIZE/2; i++)
 			{
-				// Generic
-				printf("%d,%d,%d\n", 
-						g_adcStorage1[i], g_adcStorage2[i],g_adcStorage3[i]);
+				PrintADC(i);
 
 			}
 
@@ -355,13 +502,26 @@ int main(void)
 
 			for(i=ADC_STORAGE_SIZE/2; i<ADC_STORAGE_SIZE; i++)
 			{
-				// Generic
-				printf("%d,%d,%d\n", 
-						g_adcStorage1[i], g_adcStorage2[i],g_adcStorage3[i]);
+				PrintADC(i);
 
 			}
 		}
+#else
+		if(g_adcResultReady)
+		{
+			// Update Internal Gain for next time
+			uint8_t nextGain = ADC_GetNextGain();
+			
+			// Analyze data (break buffer)
+			struct sResultData res;
+			DSP_AnalyzeChannelData(&res);
+
+			// Print result
+
+			ADC_GetPGAGain(nextGain);
+		}
 #endif
+		
 		//EVSYS_SoftwareEventASet(1); // Channel 0 (Set Latch)
 		_delay_ms(100);
 		//EVSYS_SoftwareEventASet(2); // Channel 1 (Reset Latch)

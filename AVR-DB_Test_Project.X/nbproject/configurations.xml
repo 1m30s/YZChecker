@@ -245,7 +245,8 @@
         <property key="additional-options-checksumAVR" value=""/>
         <property key="additional-options-checksumAVR2" value="0"/>
         <property key="additional-options-code-offset" value=""/>
-        <property key="additional-options-command-line" value=""/>
+        <property key="additional-options-command-line"
+                  value="-mreserve=rom@0x18000:0x1ffff"/>
         <property key="additional-options-errata" value=""/>
         <property key="additional-options-extend-address" value="false"/>
         <property key="additional-options-fillAVR2" value="0"/>
@@ -427,8 +428,6 @@
         <property key="memories.programmemory" value="true"/>
         <property key="memories.programmemory.ranges" value="0-ffff"/>
         <property key="poweroptions.powerenable" value="false"/>
-        <property key="programmerToGoFilePath"
-                  value="C:/electronics/AVR_Experiments/AVR-DB_Test_Circuit/AVR-DB_Test_Project.X/debug/default/AVR-DB_Test_Project_ptg"/>
         <property key="programmerToGoImageName" value="AVR-DB_Test_Project_ptg"/>
         <property key="programoptions.donoteraseauxmem" value="false"/>
         <property key="programoptions.eraseb4program" value="true"/>
