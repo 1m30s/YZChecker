@@ -71,8 +71,16 @@ void EEP_Access()
 /////////////////////////////////////////////////////////
 // DDS
 /////////////////////////////////////////////////////////
+#define FREQ_LIST_LENGTH 7
+const uint16_t g_freqList[]       = {50,60,100,200,500,1000,2000};
+//const float g_phaseCompensation[] = {-34.1, -29.4, -18.7, -9.61, -3.87, -1.94, -0.97}; // phase comp for coupling capacitor
+// Multiply (1+i g_phaseCompensation[]) over measured signal
+const float g_phaseCompensation[] = {0.677,	0.564,	0.339,	0.169,	0.068,	0.034,	0.017};
 
-const uint16_t g_freqList[] = {50,60,100,200,500,1000,2000};
+// Default value of pStatus->outputImp
+const float g_outImpRe = 7500.0;
+const float g_outImpIm[] = {6776.0, 5646.7, 3388.0, 1694.0, 677.6, 338.8, 169.4}; // 470nF, 50-2kHz
+
 extern const uint16_t* g_ddsList[];
 extern const int16_t* g_sinList[];
 extern const int16_t* g_cosList[];
@@ -396,6 +404,7 @@ struct sMeasureParam
 {
 	uint8_t  calDone;
 	float    outputImpRe[16], outputImpIm[16]; // impedance for each frequency index of g_freqList
+	float    phaseCompensation[16];
 	
 	// Measure condition
 	uint8_t  curFreqIdx; // current frequency index. actual frequency is g_freqList[curFreqIdx].
@@ -434,15 +443,16 @@ void DSP_LoadCalibrationValue(struct sMeasureParam* pStatus)
 		uint8_t i;
 		for(i=0; i<sizeof(g_freqList)/sizeof(g_freqList[0]); i++)
 		{
-			pStatus->outputImpRe[i] = 7500.0;
+			pStatus->outputImpRe[i] = g_outImpRe;
+			if(i < FREQ_LIST_LENGTH)
+			{
+				pStatus->outputImpIm[i] = g_outImpIm[i];
+				pStatus->phaseCompensation[i] = g_phaseCompensation[i];
+			}else{
+				pStatus->outputImpIm[i] = 0;
+				pStatus->phaseCompensation[i] = 0;
+			}
 		}
-		pStatus->outputImpIm[0] = 6776.0; // 50Hz, 470nF
-		pStatus->outputImpIm[1] = 5646.7;
-		pStatus->outputImpIm[2] = 3388.0;
-		pStatus->outputImpIm[3] = 1694.0;
-		pStatus->outputImpIm[4] = 677.6;
-		pStatus->outputImpIm[5] = 338.8;
-		pStatus->outputImpIm[6] = 169.4; // 2kHz
 		
 		pStatus->calDone = 0;
 	}
@@ -526,7 +536,7 @@ void   DSP_RemoveDCOffset(int16_t* signal, uint16_t length)
 	}
 }
 
-uint8_t DSP_AnalyzeChannelData(struct sResultData* pResult)
+uint8_t DSP_AnalyzeChannelData(struct sResultData* pResult, float comp)
 {
 	const int16_t* meas = g_adcStorage1; // measured signal
 	const int16_t* ref  = g_adcStorage3; // phase and gain ref
@@ -535,6 +545,14 @@ uint8_t DSP_AnalyzeChannelData(struct sResultData* pResult)
 	float meas_i, meas_q;
 	DSP_CalculateIQ_2(ref, g_adcRefI, g_adcRefQ, ADC_STORAGE_SIZE, &ref_i, &ref_q);
 	DSP_CalculateIQ_2(meas, g_adcRefI, g_adcRefQ, ADC_STORAGE_SIZE, &meas_i, &meas_q);
+	
+	// Phase correction for coupling capacitor
+	// a+bi * (1+di) = a-bd + (b+ad)i
+	{
+		float temp = meas_i;
+		meas_i = meas_i - meas_q*comp;
+		meas_q = meas_q + temp*comp;
+	}
 	
 	if(DEBUG_PRINT) printf("|raw_ref|=%d\n", (int)(ref_i*ref_i+ref_q*ref_q));
 	if(DEBUG_PRINT) printf("|raw_meas|=%d\n", (int)(meas_i*meas_i+ meas_q*meas_q));
@@ -938,7 +956,7 @@ int main(void)
 			DSP_RemoveDCOffset(g_adcStorage3, ADC_STORAGE_SIZE);
 			
 			// Analyze data (break buffer)
-			DSP_AnalyzeChannelData(&res);
+			DSP_AnalyzeChannelData(&res, param.phaseCompensation[param.curFreqIdx]);
 			
 			DSP_CalculateImpedance(&res, &param);
 
