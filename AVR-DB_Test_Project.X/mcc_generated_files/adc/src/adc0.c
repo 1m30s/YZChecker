@@ -56,7 +56,7 @@ void ADC0_Initialize(void)
     ADC0.CTRLD = (ADC_INITDLY_DLY0_gc)              /* INITDLY (DLY0) */
 				|(ADC_SAMPDLY_DLY0_gc);             /* SAMPDLY (DLY0) */
     ADC0.CTRLE = (ADC_WINCM_NONE_gc);               /* WINCM (No Window Comparison) */
-    ADC0.SAMPCTRL = 0xA;                               /* SAMPLEN (0xA) */
+    ADC0.SAMPCTRL = 0x14;                              /* SAMPLEN (0x14) */
     ADC0.MUXPOS = (ADC_MUXPOS_AIN3_gc);              /* MUXPOS (AIN3) */
     ADC0.MUXNEG = (ADC_MUXNEG_GND_gc);               /* MUXNEG (GND) */
     ADC0.COMMAND = (0 << ADC_STCONV_bp)               /* STCONV (disabled) */

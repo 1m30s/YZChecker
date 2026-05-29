@@ -161,6 +161,9 @@
       </logicalFolder>
       <itemPath>main.c</itemPath>
       <itemPath>sin_table.txt</itemPath>
+      <itemPath>sin_table_2.c</itemPath>
+      <itemPath>dds.c</itemPath>
+      <itemPath>main.h</itemPath>
     </logicalFolder>
   </logicalFolder>
   <projectmakefile>Makefile</projectmakefile>

@@ -247,6 +247,25 @@
 #define IO_PA7_EnableInterruptForLowLevelSensing() do { PORTA.PIN7CTRL = (PORTA.PIN7CTRL & ~PORT_ISC_gm) | 0x5 ; } while(0)
 #define PA7_SetInterruptHandler IO_PA7_SetInterruptHandler
 
+//get/set IO_PF6 aliases
+#define IO_PF6_SetHigh() do { PORTF_OUTSET = 0x40; } while(0)
+#define IO_PF6_SetLow() do { PORTF_OUTCLR = 0x40; } while(0)
+#define IO_PF6_Toggle() do { PORTF_OUTTGL = 0x40; } while(0)
+#define IO_PF6_GetValue() (VPORTF.IN & (0x1 << 6))
+#define IO_PF6_SetDigitalInput() do { PORTF_DIRCLR = 0x40; } while(0)
+#define IO_PF6_SetDigitalOutput() do { PORTF_DIRSET = 0x40; } while(0)
+#define IO_PF6_SetPullUp() do { PORTF_PIN6CTRL  |= PORT_PULLUPEN_bm; } while(0)
+#define IO_PF6_ResetPullUp() do { PORTF_PIN6CTRL  &= ~PORT_PULLUPEN_bm; } while(0)
+#define IO_PF6_SetInverted() do { PORTF_PIN6CTRL  |= PORT_INVEN_bm; } while(0)
+#define IO_PF6_ResetInverted() do { PORTF_PIN6CTRL  &= ~PORT_INVEN_bm; } while(0)
+#define IO_PF6_DisableInterruptOnChange() do { PORTF.PIN6CTRL = (PORTF.PIN6CTRL & ~PORT_ISC_gm) | 0x0 ; } while(0)
+#define IO_PF6_EnableInterruptForBothEdges() do { PORTF.PIN6CTRL = (PORTF.PIN6CTRL & ~PORT_ISC_gm) | 0x1 ; } while(0)
+#define IO_PF6_EnableInterruptForRisingEdge() do { PORTF.PIN6CTRL = (PORTF.PIN6CTRL & ~PORT_ISC_gm) | 0x2 ; } while(0)
+#define IO_PF6_EnableInterruptForFallingEdge() do { PORTF.PIN6CTRL = (PORTF.PIN6CTRL & ~PORT_ISC_gm) | 0x3 ; } while(0)
+#define IO_PF6_DisableDigitalInputBuffer() do { PORTF.PIN6CTRL = (PORTF.PIN6CTRL & ~PORT_ISC_gm) | 0x4 ; } while(0)
+#define IO_PF6_EnableInterruptForLowLevelSensing() do { PORTF.PIN6CTRL = (PORTF.PIN6CTRL & ~PORT_ISC_gm) | 0x5 ; } while(0)
+#define PF6_SetInterruptHandler IO_PF6_SetInterruptHandler
+
 //get/set LED1 aliases
 #define LED1_SetHigh() do { PORTA_OUTSET = 0x1; } while(0)
 #define LED1_SetLow() do { PORTA_OUTCLR = 0x1; } while(0)
@@ -542,6 +561,27 @@ void IO_PA7_DefaultInterruptHandler(void);
  * @return none
  */
 void IO_PA7_SetInterruptHandler(void (* interruptHandler)(void)) ; 
+
+/**
+ * @ingroup  pinsdriver
+ * @brief Default Interrupt Handler for IO_PF6 pin. 
+ *        This is a predefined interrupt handler to be used together with the IO_PF6_SetInterruptHandler() method.
+ *        This handler is called every time the IO_PF6 ISR is executed. 
+ * @pre PIN_MANAGER_Initialize() has been called at least once
+ * @param none
+ * @return none
+ */
+void IO_PF6_DefaultInterruptHandler(void);
+
+/**
+ * @ingroup  pinsdriver
+ * @brief Interrupt Handler Setter for IO_PF6 pin input-sense-config functionality.
+ *        Allows selecting an interrupt handler for IO_PF6 at application runtime
+ * @pre PIN_MANAGER_Initialize() has been called at least once
+ * @param InterruptHandler function pointer.
+ * @return none
+ */
+void IO_PF6_SetInterruptHandler(void (* interruptHandler)(void)) ; 
 
 /**
  * @ingroup  pinsdriver

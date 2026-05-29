@@ -45,6 +45,7 @@ static void (*IO_PD6_InterruptHandler)(void);
 static void (*IO_PD1_InterruptHandler)(void);
 static void (*IO_PD7_InterruptHandler)(void);
 static void (*IO_PA7_InterruptHandler)(void);
+static void (*IO_PF6_InterruptHandler)(void);
 static void (*LED1_InterruptHandler)(void);
 static void (*LED2_InterruptHandler)(void);
 static void (*DEBUG_InterruptHandler)(void);
@@ -95,7 +96,7 @@ void PIN_MANAGER_Initialize()
     PORTF.PIN3CTRL = 0x0;
     PORTF.PIN4CTRL = 0x0;
     PORTF.PIN5CTRL = 0x0;
-    PORTF.PIN6CTRL = 0x0;
+    PORTF.PIN6CTRL = 0x8;
     PORTF.PIN7CTRL = 0x0;
 
   /* PORTMUX Initialization */
@@ -122,6 +123,7 @@ void PIN_MANAGER_Initialize()
     IO_PD1_SetInterruptHandler(IO_PD1_DefaultInterruptHandler);
     IO_PD7_SetInterruptHandler(IO_PD7_DefaultInterruptHandler);
     IO_PA7_SetInterruptHandler(IO_PA7_DefaultInterruptHandler);
+    IO_PF6_SetInterruptHandler(IO_PF6_DefaultInterruptHandler);
     LED1_SetInterruptHandler(LED1_DefaultInterruptHandler);
     LED2_SetInterruptHandler(LED2_DefaultInterruptHandler);
     DEBUG_SetInterruptHandler(DEBUG_DefaultInterruptHandler);
@@ -271,6 +273,19 @@ void IO_PA7_DefaultInterruptHandler(void)
     // or set custom function using IO_PA7_SetInterruptHandler()
 }
 /**
+  Allows selecting an interrupt handler for IO_PF6 at application runtime
+*/
+void IO_PF6_SetInterruptHandler(void (* interruptHandler)(void)) 
+{
+    IO_PF6_InterruptHandler = interruptHandler;
+}
+
+void IO_PF6_DefaultInterruptHandler(void)
+{
+    // add your IO_PF6 interrupt custom code
+    // or set custom function using IO_PF6_SetInterruptHandler()
+}
+/**
   Allows selecting an interrupt handler for LED1 at application runtime
 */
 void LED1_SetInterruptHandler(void (* interruptHandler)(void)) 
@@ -387,6 +402,10 @@ ISR(PORTF_PORT_vect)
     if(VPORTF.INTFLAGS & PORT_INT0_bm)
     {
        IO_PF0_InterruptHandler(); 
+    }
+    if(VPORTF.INTFLAGS & PORT_INT6_bm)
+    {
+       IO_PF6_InterruptHandler(); 
     }
     /* Clear interrupt flags */
     VPORTF.INTFLAGS = 0xff;
