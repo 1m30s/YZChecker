@@ -49,6 +49,7 @@ extern "C" {
 #include "../dac/dac0.h"
 #include "../evsys/evsys.h"
 #include "../opamp/opamp.h"
+#include "../timer/rtc.h"
 #include "../uart/usart0.h"
 #include "../vref/vref.h"
 #include "../system/interrupt.h"

@@ -73,12 +73,17 @@ void EEP_Access()
 /////////////////////////////////////////////////////////
 #define FREQ_LIST_LENGTH 7
 const uint16_t g_freqList[]       = {50,60,100,200,500,1000,2000};
-//const float g_phaseCompensation[] = {-34.1, -29.4, -18.7, -9.61, -3.87, -1.94, -0.97}; // phase comp for coupling capacitor
-// Multiply (1+i g_phaseCompensation[]) over measured signal
-const float g_phaseCompensation[] = {0.677,	0.564,	0.339,	0.169,	0.068,	0.034,	0.017};
+
+// Compensation for coupling capacitor
+// Multiply (1+i g_phaseCompensation[], which is reactance) over measured signal
+// Primary
+//const float g_phaseCompensation[] = {0.677,	0.564,	0.339,	0.169,	0.068,	0.034,	0.017}; // 47k, 100nF
+const float g_phaseCompensation1[] = {0.226,	0.188,	0.113,	0.056,	0.023,	0.011,	0.006}; // 300k, 47nF
+// Secondary
+const float g_phaseCompensation2[] = {0.036,	0.030,	0.018,	0.009,	0.004,	0.002,	0.001}; // 4k, 22uF
 
 // Default value of pStatus->outputImp
-const float g_outImpRe = 7500.0;
+const float g_outImpRe = 10000.0;
 const float g_outImpIm[] = {6776.0, 5646.7, 3388.0, 1694.0, 677.6, 338.8, 169.4}; // 470nF, 50-2kHz
 
 extern const uint16_t* g_ddsList[];
@@ -396,6 +401,29 @@ uint16_t ADC_GetVDD(uint8_t use_ac)
 	return vdd;
 }
 
+// Get voltage between ch and AIN1 (VGND)
+// Call this only when interval adc is stopped.
+int16_t ADC_GetDifferentialVoltage(adc_channel_t ch)
+{
+	uint8_t ctrla = ADC0.CTRLA;
+	// Set to differential mode
+	ADC0.CTRLA = 0x21;
+	
+    ADC0.MUXPOS = ch;
+    ADC0.MUXNEG = (ADC_MUXNEG_AIN1_gc);
+    ADC0.COMMAND |= ADC_STCONV_bm;
+    while (0U != (ADC0.COMMAND & ADC_STCONV_bm));
+	int16_t ret = (int16_t)ADC0.RES;
+
+
+	// Restore to single-end mode
+	ADC0.CTRLA = ctrla;
+    ADC0.MUXPOS = (ADC_MUXPOS_AIN3_gc);              /* MUXPOS (AIN3) */
+    ADC0.MUXNEG = (ADC_MUXNEG_GND_gc);               /* MUXNEG (GND) */
+	
+	return ret;
+}
+
 
 /////////////////////////////////////////////////////////
 // Signal Processing
@@ -404,7 +432,8 @@ struct sMeasureParam
 {
 	uint8_t  calDone;
 	float    outputImpRe[16], outputImpIm[16]; // impedance for each frequency index of g_freqList
-	float    phaseCompensation[16];
+	float    phaseCompensation1[16];
+	float    phaseCompensation2[16];
 	
 	// Measure condition
 	uint8_t  curFreqIdx; // current frequency index. actual frequency is g_freqList[curFreqIdx].
@@ -414,6 +443,7 @@ struct sMeasureParam
 	
 	// Status 
 	float vdd;
+	int16_t dcOffset;
 };
 struct sResultData
 {
@@ -447,10 +477,11 @@ void DSP_LoadCalibrationValue(struct sMeasureParam* pStatus)
 			if(i < FREQ_LIST_LENGTH)
 			{
 				pStatus->outputImpIm[i] = g_outImpIm[i];
-				pStatus->phaseCompensation[i] = g_phaseCompensation[i];
+				pStatus->phaseCompensation1[i] = g_phaseCompensation1[i];
+				pStatus->phaseCompensation2[i] = g_phaseCompensation2[i];
 			}else{
 				pStatus->outputImpIm[i] = 0;
-				pStatus->phaseCompensation[i] = 0;
+				pStatus->phaseCompensation1[i] = 0;
 			}
 		}
 		
@@ -536,10 +567,13 @@ void   DSP_RemoveDCOffset(int16_t* signal, uint16_t length)
 	}
 }
 
-uint8_t DSP_AnalyzeChannelData(struct sResultData* pResult, float comp)
+uint8_t DSP_AnalyzeChannelData(struct sResultData* pResult, const struct sMeasureParam* pParam)
 {
 	const int16_t* meas = g_adcStorage1; // measured signal
 	const int16_t* ref  = g_adcStorage3; // phase and gain ref
+	
+	float comp1 = pParam->phaseCompensation1[pParam->curFreqIdx];
+	float comp2 = pParam->phaseCompensation2[pParam->curFreqIdx];
 	
 	float ref_i, ref_q;
 	float meas_i, meas_q;
@@ -550,8 +584,12 @@ uint8_t DSP_AnalyzeChannelData(struct sResultData* pResult, float comp)
 	// a+bi * (1+di) = a-bd + (b+ad)i
 	{
 		float temp = meas_i;
-		meas_i = meas_i - meas_q*comp;
-		meas_q = meas_q + temp*comp;
+		meas_i = meas_i - meas_q*comp1;
+		meas_q = meas_q + temp*comp1;
+
+		temp = meas_i;
+		meas_i = meas_i - meas_q*comp2;
+		meas_q = meas_q + temp*comp2;
 	}
 	
 	if(DEBUG_PRINT) printf("|raw_ref|=%d\n", (int)(ref_i*ref_i+ref_q*ref_q));
@@ -712,7 +750,9 @@ uint16_t DDS2_GetNextValue()
 
 void TCA0_Callback() 
 {
-	LED1_Toggle();
+	//LED1_Toggle();
+	LCD_RS_SetDigitalOutput();
+	LCD_RS_Toggle();
 }
 // TCB0 Callback
 
@@ -755,6 +795,9 @@ void TCB2_Callback() // currently not used
 		g_adcResultReady |= 2; // latter half
 	}
 #endif
+}
+void RTC_Callback()
+{
 }
 
 #define PORTE                (*(PORT_t *) 0x0480) /* I/O Ports */
@@ -815,6 +858,22 @@ static void PrintADC(uint16_t i)
 //			g_adcRefI[i],g_adcRefQ[i]);
 			g_adcRefI[1+refIdx] * 15, g_adcRefQ[1+refIdx] * 15);
 }
+uint8_t MeasureDCOffset(struct sMeasureParam* pParam)
+{
+	// Update pParam->vdd and pResult->dcVoltage
+	pParam->vdd = ADC_GetVDD(1) * 0.001; // 1: use AC0
+	
+	// short input
+	SEL_CAL_SetHigh();
+	_delay_ms(100);
+	pParam->dcOffset = ADC_GetDifferentialVoltage(ADC0_CHANNEL_AIN16);
+	
+	SEL_CAL_SetLow();
+	
+	if(DEBUG_PRINT) printf("DC offset = %d\n", pParam->dcOffset);
+	
+	return 0;
+}
 uint8_t MeasureDCVoltage(struct sResultData* pResult, struct sMeasureParam* pParam)
 {
 	// Update pParam->vdd and pResult->dcVoltage
@@ -831,16 +890,23 @@ int main(void)
 	static struct sMeasureParam param;
 	SYSTEM_Initialize();
 	
+	// Set VHOLD high using pull up resistor
+	VHOLD_SetPullUp();
+	// Set up auto power off
+	
+	// Overwrite SPI setting
+	
+	
 	// Override VREF
 	// ALWAYSON disabled; REFSEL Internal 2.048V reference; 
 //    VREF.ADC0REF = VREF_REFSEL_2V048_gc;
 	// ALWAYSON disabled; REFSEL Internal 2.048V reference; 
 	VREF.ADC0REF = VREF_REFSEL_VDD_gc;
 	
+	// Acquire DC offset and DC voltage
+	MeasureDCOffset(&param);
+	MeasureDCVoltage(&res, &param);
 	
-	// Setup ADC
-	// test: how it goes when convert over pull up pin
-	// AIN3 = PD3
 	//PORTD_set_pin_pull_mode(3, PORT_PULL_UP);
 	//PORTD_pin_set_isc(3, PORT_ISC_INTDISABLE_gc); // port input enable
 
@@ -859,6 +925,11 @@ int main(void)
 	TCB2_CaptureCallbackRegister(TCB2_Callback);
 	//TCB2_Start();
 	TCB2_Stop(); // Not use TCB2
+	
+	// RTC
+	RTC_SetOVFIsrCallback(RTC_Callback);
+	RTC_Start();
+	RTC_WriteCounter(0); // Clear RTC
 
 	// Set TCB0 as most prior interrupt
 	CPUINT.LVL1VEC = 14; // See DS P.70
@@ -868,14 +939,10 @@ int main(void)
 	ADC_SetPGAGain(0); // lowest gain
 	DSP_LoadCalibrationValue(&param);
 	DDS2_SetFrequency(2, &param); // 2: 100Hz
-	MeasureDCVoltage(&res, &param);
 	
 	PrintStatus();
 	_delay_ms(100);
 	
-	// Check register access
-	//CheckRegisterAccess();
-
 	while (1) {
 		//sleep_cpu();
 		//_delay_ms(100);
@@ -941,7 +1008,7 @@ int main(void)
 		{
 			g_adcResultReady = 0;
 			// Update Internal Gain for next time
-			uint8_t nextGain = 0;//ADC_GetNextGainCh(); // 0-2
+			uint8_t nextGain = ADC_GetNextGainCh(); // 0-2
 			
 			// Measure other voltages
 			uint16_t temp = ADC_GetTemperature();
@@ -956,7 +1023,7 @@ int main(void)
 			DSP_RemoveDCOffset(g_adcStorage3, ADC_STORAGE_SIZE);
 			
 			// Analyze data (break buffer)
-			DSP_AnalyzeChannelData(&res, param.phaseCompensation[param.curFreqIdx]);
+			DSP_AnalyzeChannelData(&res, &param);
 			
 			DSP_CalculateImpedance(&res, &param);
 

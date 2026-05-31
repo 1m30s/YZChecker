@@ -38,63 +38,6 @@
 #include <avr/io.h>
 #include "./port.h"
 
-//get/set IO_PC1 aliases
-#define IO_PC1_SetHigh() do { PORTC_OUTSET = 0x2; } while(0)
-#define IO_PC1_SetLow() do { PORTC_OUTCLR = 0x2; } while(0)
-#define IO_PC1_Toggle() do { PORTC_OUTTGL = 0x2; } while(0)
-#define IO_PC1_GetValue() (VPORTC.IN & (0x1 << 1))
-#define IO_PC1_SetDigitalInput() do { PORTC_DIRCLR = 0x2; } while(0)
-#define IO_PC1_SetDigitalOutput() do { PORTC_DIRSET = 0x2; } while(0)
-#define IO_PC1_SetPullUp() do { PORTC_PIN1CTRL  |= PORT_PULLUPEN_bm; } while(0)
-#define IO_PC1_ResetPullUp() do { PORTC_PIN1CTRL  &= ~PORT_PULLUPEN_bm; } while(0)
-#define IO_PC1_SetInverted() do { PORTC_PIN1CTRL  |= PORT_INVEN_bm; } while(0)
-#define IO_PC1_ResetInverted() do { PORTC_PIN1CTRL  &= ~PORT_INVEN_bm; } while(0)
-#define IO_PC1_DisableInterruptOnChange() do { PORTC.PIN1CTRL = (PORTC.PIN1CTRL & ~PORT_ISC_gm) | 0x0 ; } while(0)
-#define IO_PC1_EnableInterruptForBothEdges() do { PORTC.PIN1CTRL = (PORTC.PIN1CTRL & ~PORT_ISC_gm) | 0x1 ; } while(0)
-#define IO_PC1_EnableInterruptForRisingEdge() do { PORTC.PIN1CTRL = (PORTC.PIN1CTRL & ~PORT_ISC_gm) | 0x2 ; } while(0)
-#define IO_PC1_EnableInterruptForFallingEdge() do { PORTC.PIN1CTRL = (PORTC.PIN1CTRL & ~PORT_ISC_gm) | 0x3 ; } while(0)
-#define IO_PC1_DisableDigitalInputBuffer() do { PORTC.PIN1CTRL = (PORTC.PIN1CTRL & ~PORT_ISC_gm) | 0x4 ; } while(0)
-#define IO_PC1_EnableInterruptForLowLevelSensing() do { PORTC.PIN1CTRL = (PORTC.PIN1CTRL & ~PORT_ISC_gm) | 0x5 ; } while(0)
-#define PC1_SetInterruptHandler IO_PC1_SetInterruptHandler
-
-//get/set IO_PC0 aliases
-#define IO_PC0_SetHigh() do { PORTC_OUTSET = 0x1; } while(0)
-#define IO_PC0_SetLow() do { PORTC_OUTCLR = 0x1; } while(0)
-#define IO_PC0_Toggle() do { PORTC_OUTTGL = 0x1; } while(0)
-#define IO_PC0_GetValue() (VPORTC.IN & (0x1 << 0))
-#define IO_PC0_SetDigitalInput() do { PORTC_DIRCLR = 0x1; } while(0)
-#define IO_PC0_SetDigitalOutput() do { PORTC_DIRSET = 0x1; } while(0)
-#define IO_PC0_SetPullUp() do { PORTC_PIN0CTRL  |= PORT_PULLUPEN_bm; } while(0)
-#define IO_PC0_ResetPullUp() do { PORTC_PIN0CTRL  &= ~PORT_PULLUPEN_bm; } while(0)
-#define IO_PC0_SetInverted() do { PORTC_PIN0CTRL  |= PORT_INVEN_bm; } while(0)
-#define IO_PC0_ResetInverted() do { PORTC_PIN0CTRL  &= ~PORT_INVEN_bm; } while(0)
-#define IO_PC0_DisableInterruptOnChange() do { PORTC.PIN0CTRL = (PORTC.PIN0CTRL & ~PORT_ISC_gm) | 0x0 ; } while(0)
-#define IO_PC0_EnableInterruptForBothEdges() do { PORTC.PIN0CTRL = (PORTC.PIN0CTRL & ~PORT_ISC_gm) | 0x1 ; } while(0)
-#define IO_PC0_EnableInterruptForRisingEdge() do { PORTC.PIN0CTRL = (PORTC.PIN0CTRL & ~PORT_ISC_gm) | 0x2 ; } while(0)
-#define IO_PC0_EnableInterruptForFallingEdge() do { PORTC.PIN0CTRL = (PORTC.PIN0CTRL & ~PORT_ISC_gm) | 0x3 ; } while(0)
-#define IO_PC0_DisableDigitalInputBuffer() do { PORTC.PIN0CTRL = (PORTC.PIN0CTRL & ~PORT_ISC_gm) | 0x4 ; } while(0)
-#define IO_PC0_EnableInterruptForLowLevelSensing() do { PORTC.PIN0CTRL = (PORTC.PIN0CTRL & ~PORT_ISC_gm) | 0x5 ; } while(0)
-#define PC0_SetInterruptHandler IO_PC0_SetInterruptHandler
-
-//get/set IO_PC2 aliases
-#define IO_PC2_SetHigh() do { PORTC_OUTSET = 0x4; } while(0)
-#define IO_PC2_SetLow() do { PORTC_OUTCLR = 0x4; } while(0)
-#define IO_PC2_Toggle() do { PORTC_OUTTGL = 0x4; } while(0)
-#define IO_PC2_GetValue() (VPORTC.IN & (0x1 << 2))
-#define IO_PC2_SetDigitalInput() do { PORTC_DIRCLR = 0x4; } while(0)
-#define IO_PC2_SetDigitalOutput() do { PORTC_DIRSET = 0x4; } while(0)
-#define IO_PC2_SetPullUp() do { PORTC_PIN2CTRL  |= PORT_PULLUPEN_bm; } while(0)
-#define IO_PC2_ResetPullUp() do { PORTC_PIN2CTRL  &= ~PORT_PULLUPEN_bm; } while(0)
-#define IO_PC2_SetInverted() do { PORTC_PIN2CTRL  |= PORT_INVEN_bm; } while(0)
-#define IO_PC2_ResetInverted() do { PORTC_PIN2CTRL  &= ~PORT_INVEN_bm; } while(0)
-#define IO_PC2_DisableInterruptOnChange() do { PORTC.PIN2CTRL = (PORTC.PIN2CTRL & ~PORT_ISC_gm) | 0x0 ; } while(0)
-#define IO_PC2_EnableInterruptForBothEdges() do { PORTC.PIN2CTRL = (PORTC.PIN2CTRL & ~PORT_ISC_gm) | 0x1 ; } while(0)
-#define IO_PC2_EnableInterruptForRisingEdge() do { PORTC.PIN2CTRL = (PORTC.PIN2CTRL & ~PORT_ISC_gm) | 0x2 ; } while(0)
-#define IO_PC2_EnableInterruptForFallingEdge() do { PORTC.PIN2CTRL = (PORTC.PIN2CTRL & ~PORT_ISC_gm) | 0x3 ; } while(0)
-#define IO_PC2_DisableDigitalInputBuffer() do { PORTC.PIN2CTRL = (PORTC.PIN2CTRL & ~PORT_ISC_gm) | 0x4 ; } while(0)
-#define IO_PC2_EnableInterruptForLowLevelSensing() do { PORTC.PIN2CTRL = (PORTC.PIN2CTRL & ~PORT_ISC_gm) | 0x5 ; } while(0)
-#define PC2_SetInterruptHandler IO_PC2_SetInterruptHandler
-
 //get/set IO_PD4 aliases
 #define IO_PD4_SetHigh() do { PORTD_OUTSET = 0x10; } while(0)
 #define IO_PD4_SetLow() do { PORTD_OUTCLR = 0x10; } while(0)
@@ -113,6 +56,63 @@
 #define IO_PD4_DisableDigitalInputBuffer() do { PORTD.PIN4CTRL = (PORTD.PIN4CTRL & ~PORT_ISC_gm) | 0x4 ; } while(0)
 #define IO_PD4_EnableInterruptForLowLevelSensing() do { PORTD.PIN4CTRL = (PORTD.PIN4CTRL & ~PORT_ISC_gm) | 0x5 ; } while(0)
 #define PD4_SetInterruptHandler IO_PD4_SetInterruptHandler
+
+//get/set LCD_RS aliases
+#define LCD_RS_SetHigh() do { PORTC_OUTSET = 0x2; } while(0)
+#define LCD_RS_SetLow() do { PORTC_OUTCLR = 0x2; } while(0)
+#define LCD_RS_Toggle() do { PORTC_OUTTGL = 0x2; } while(0)
+#define LCD_RS_GetValue() (VPORTC.IN & (0x1 << 1))
+#define LCD_RS_SetDigitalInput() do { PORTC_DIRCLR = 0x2; } while(0)
+#define LCD_RS_SetDigitalOutput() do { PORTC_DIRSET = 0x2; } while(0)
+#define LCD_RS_SetPullUp() do { PORTC_PIN1CTRL  |= PORT_PULLUPEN_bm; } while(0)
+#define LCD_RS_ResetPullUp() do { PORTC_PIN1CTRL  &= ~PORT_PULLUPEN_bm; } while(0)
+#define LCD_RS_SetInverted() do { PORTC_PIN1CTRL  |= PORT_INVEN_bm; } while(0)
+#define LCD_RS_ResetInverted() do { PORTC_PIN1CTRL  &= ~PORT_INVEN_bm; } while(0)
+#define LCD_RS_DisableInterruptOnChange() do { PORTC.PIN1CTRL = (PORTC.PIN1CTRL & ~PORT_ISC_gm) | 0x0 ; } while(0)
+#define LCD_RS_EnableInterruptForBothEdges() do { PORTC.PIN1CTRL = (PORTC.PIN1CTRL & ~PORT_ISC_gm) | 0x1 ; } while(0)
+#define LCD_RS_EnableInterruptForRisingEdge() do { PORTC.PIN1CTRL = (PORTC.PIN1CTRL & ~PORT_ISC_gm) | 0x2 ; } while(0)
+#define LCD_RS_EnableInterruptForFallingEdge() do { PORTC.PIN1CTRL = (PORTC.PIN1CTRL & ~PORT_ISC_gm) | 0x3 ; } while(0)
+#define LCD_RS_DisableDigitalInputBuffer() do { PORTC.PIN1CTRL = (PORTC.PIN1CTRL & ~PORT_ISC_gm) | 0x4 ; } while(0)
+#define LCD_RS_EnableInterruptForLowLevelSensing() do { PORTC.PIN1CTRL = (PORTC.PIN1CTRL & ~PORT_ISC_gm) | 0x5 ; } while(0)
+#define PC1_SetInterruptHandler LCD_RS_SetInterruptHandler
+
+//get/set LCD_DO aliases
+#define LCD_DO_SetHigh() do { PORTC_OUTSET = 0x1; } while(0)
+#define LCD_DO_SetLow() do { PORTC_OUTCLR = 0x1; } while(0)
+#define LCD_DO_Toggle() do { PORTC_OUTTGL = 0x1; } while(0)
+#define LCD_DO_GetValue() (VPORTC.IN & (0x1 << 0))
+#define LCD_DO_SetDigitalInput() do { PORTC_DIRCLR = 0x1; } while(0)
+#define LCD_DO_SetDigitalOutput() do { PORTC_DIRSET = 0x1; } while(0)
+#define LCD_DO_SetPullUp() do { PORTC_PIN0CTRL  |= PORT_PULLUPEN_bm; } while(0)
+#define LCD_DO_ResetPullUp() do { PORTC_PIN0CTRL  &= ~PORT_PULLUPEN_bm; } while(0)
+#define LCD_DO_SetInverted() do { PORTC_PIN0CTRL  |= PORT_INVEN_bm; } while(0)
+#define LCD_DO_ResetInverted() do { PORTC_PIN0CTRL  &= ~PORT_INVEN_bm; } while(0)
+#define LCD_DO_DisableInterruptOnChange() do { PORTC.PIN0CTRL = (PORTC.PIN0CTRL & ~PORT_ISC_gm) | 0x0 ; } while(0)
+#define LCD_DO_EnableInterruptForBothEdges() do { PORTC.PIN0CTRL = (PORTC.PIN0CTRL & ~PORT_ISC_gm) | 0x1 ; } while(0)
+#define LCD_DO_EnableInterruptForRisingEdge() do { PORTC.PIN0CTRL = (PORTC.PIN0CTRL & ~PORT_ISC_gm) | 0x2 ; } while(0)
+#define LCD_DO_EnableInterruptForFallingEdge() do { PORTC.PIN0CTRL = (PORTC.PIN0CTRL & ~PORT_ISC_gm) | 0x3 ; } while(0)
+#define LCD_DO_DisableDigitalInputBuffer() do { PORTC.PIN0CTRL = (PORTC.PIN0CTRL & ~PORT_ISC_gm) | 0x4 ; } while(0)
+#define LCD_DO_EnableInterruptForLowLevelSensing() do { PORTC.PIN0CTRL = (PORTC.PIN0CTRL & ~PORT_ISC_gm) | 0x5 ; } while(0)
+#define PC0_SetInterruptHandler LCD_DO_SetInterruptHandler
+
+//get/set LCD_SCK aliases
+#define LCD_SCK_SetHigh() do { PORTC_OUTSET = 0x4; } while(0)
+#define LCD_SCK_SetLow() do { PORTC_OUTCLR = 0x4; } while(0)
+#define LCD_SCK_Toggle() do { PORTC_OUTTGL = 0x4; } while(0)
+#define LCD_SCK_GetValue() (VPORTC.IN & (0x1 << 2))
+#define LCD_SCK_SetDigitalInput() do { PORTC_DIRCLR = 0x4; } while(0)
+#define LCD_SCK_SetDigitalOutput() do { PORTC_DIRSET = 0x4; } while(0)
+#define LCD_SCK_SetPullUp() do { PORTC_PIN2CTRL  |= PORT_PULLUPEN_bm; } while(0)
+#define LCD_SCK_ResetPullUp() do { PORTC_PIN2CTRL  &= ~PORT_PULLUPEN_bm; } while(0)
+#define LCD_SCK_SetInverted() do { PORTC_PIN2CTRL  |= PORT_INVEN_bm; } while(0)
+#define LCD_SCK_ResetInverted() do { PORTC_PIN2CTRL  &= ~PORT_INVEN_bm; } while(0)
+#define LCD_SCK_DisableInterruptOnChange() do { PORTC.PIN2CTRL = (PORTC.PIN2CTRL & ~PORT_ISC_gm) | 0x0 ; } while(0)
+#define LCD_SCK_EnableInterruptForBothEdges() do { PORTC.PIN2CTRL = (PORTC.PIN2CTRL & ~PORT_ISC_gm) | 0x1 ; } while(0)
+#define LCD_SCK_EnableInterruptForRisingEdge() do { PORTC.PIN2CTRL = (PORTC.PIN2CTRL & ~PORT_ISC_gm) | 0x2 ; } while(0)
+#define LCD_SCK_EnableInterruptForFallingEdge() do { PORTC.PIN2CTRL = (PORTC.PIN2CTRL & ~PORT_ISC_gm) | 0x3 ; } while(0)
+#define LCD_SCK_DisableDigitalInputBuffer() do { PORTC.PIN2CTRL = (PORTC.PIN2CTRL & ~PORT_ISC_gm) | 0x4 ; } while(0)
+#define LCD_SCK_EnableInterruptForLowLevelSensing() do { PORTC.PIN2CTRL = (PORTC.PIN2CTRL & ~PORT_ISC_gm) | 0x5 ; } while(0)
+#define PC2_SetInterruptHandler LCD_SCK_SetInterruptHandler
 
 //get/set IO_PA6 aliases
 #define IO_PA6_SetHigh() do { PORTA_OUTSET = 0x40; } while(0)
@@ -190,43 +190,43 @@
 #define IO_PD5_EnableInterruptForLowLevelSensing() do { PORTD.PIN5CTRL = (PORTD.PIN5CTRL & ~PORT_ISC_gm) | 0x5 ; } while(0)
 #define PD5_SetInterruptHandler IO_PD5_SetInterruptHandler
 
-//get/set LED2a aliases
-#define LED2a_SetHigh() do { PORTA_OUTSET = 0x2; } while(0)
-#define LED2a_SetLow() do { PORTA_OUTCLR = 0x2; } while(0)
-#define LED2a_Toggle() do { PORTA_OUTTGL = 0x2; } while(0)
-#define LED2a_GetValue() (VPORTA.IN & (0x1 << 1))
-#define LED2a_SetDigitalInput() do { PORTA_DIRCLR = 0x2; } while(0)
-#define LED2a_SetDigitalOutput() do { PORTA_DIRSET = 0x2; } while(0)
-#define LED2a_SetPullUp() do { PORTA_PIN1CTRL  |= PORT_PULLUPEN_bm; } while(0)
-#define LED2a_ResetPullUp() do { PORTA_PIN1CTRL  &= ~PORT_PULLUPEN_bm; } while(0)
-#define LED2a_SetInverted() do { PORTA_PIN1CTRL  |= PORT_INVEN_bm; } while(0)
-#define LED2a_ResetInverted() do { PORTA_PIN1CTRL  &= ~PORT_INVEN_bm; } while(0)
-#define LED2a_DisableInterruptOnChange() do { PORTA.PIN1CTRL = (PORTA.PIN1CTRL & ~PORT_ISC_gm) | 0x0 ; } while(0)
-#define LED2a_EnableInterruptForBothEdges() do { PORTA.PIN1CTRL = (PORTA.PIN1CTRL & ~PORT_ISC_gm) | 0x1 ; } while(0)
-#define LED2a_EnableInterruptForRisingEdge() do { PORTA.PIN1CTRL = (PORTA.PIN1CTRL & ~PORT_ISC_gm) | 0x2 ; } while(0)
-#define LED2a_EnableInterruptForFallingEdge() do { PORTA.PIN1CTRL = (PORTA.PIN1CTRL & ~PORT_ISC_gm) | 0x3 ; } while(0)
-#define LED2a_DisableDigitalInputBuffer() do { PORTA.PIN1CTRL = (PORTA.PIN1CTRL & ~PORT_ISC_gm) | 0x4 ; } while(0)
-#define LED2a_EnableInterruptForLowLevelSensing() do { PORTA.PIN1CTRL = (PORTA.PIN1CTRL & ~PORT_ISC_gm) | 0x5 ; } while(0)
-#define PA1_SetInterruptHandler LED2a_SetInterruptHandler
+//get/set RXD aliases
+#define RXD_SetHigh() do { PORTA_OUTSET = 0x2; } while(0)
+#define RXD_SetLow() do { PORTA_OUTCLR = 0x2; } while(0)
+#define RXD_Toggle() do { PORTA_OUTTGL = 0x2; } while(0)
+#define RXD_GetValue() (VPORTA.IN & (0x1 << 1))
+#define RXD_SetDigitalInput() do { PORTA_DIRCLR = 0x2; } while(0)
+#define RXD_SetDigitalOutput() do { PORTA_DIRSET = 0x2; } while(0)
+#define RXD_SetPullUp() do { PORTA_PIN1CTRL  |= PORT_PULLUPEN_bm; } while(0)
+#define RXD_ResetPullUp() do { PORTA_PIN1CTRL  &= ~PORT_PULLUPEN_bm; } while(0)
+#define RXD_SetInverted() do { PORTA_PIN1CTRL  |= PORT_INVEN_bm; } while(0)
+#define RXD_ResetInverted() do { PORTA_PIN1CTRL  &= ~PORT_INVEN_bm; } while(0)
+#define RXD_DisableInterruptOnChange() do { PORTA.PIN1CTRL = (PORTA.PIN1CTRL & ~PORT_ISC_gm) | 0x0 ; } while(0)
+#define RXD_EnableInterruptForBothEdges() do { PORTA.PIN1CTRL = (PORTA.PIN1CTRL & ~PORT_ISC_gm) | 0x1 ; } while(0)
+#define RXD_EnableInterruptForRisingEdge() do { PORTA.PIN1CTRL = (PORTA.PIN1CTRL & ~PORT_ISC_gm) | 0x2 ; } while(0)
+#define RXD_EnableInterruptForFallingEdge() do { PORTA.PIN1CTRL = (PORTA.PIN1CTRL & ~PORT_ISC_gm) | 0x3 ; } while(0)
+#define RXD_DisableDigitalInputBuffer() do { PORTA.PIN1CTRL = (PORTA.PIN1CTRL & ~PORT_ISC_gm) | 0x4 ; } while(0)
+#define RXD_EnableInterruptForLowLevelSensing() do { PORTA.PIN1CTRL = (PORTA.PIN1CTRL & ~PORT_ISC_gm) | 0x5 ; } while(0)
+#define PA1_SetInterruptHandler RXD_SetInterruptHandler
 
-//get/set LED1a aliases
-#define LED1a_SetHigh() do { PORTA_OUTSET = 0x1; } while(0)
-#define LED1a_SetLow() do { PORTA_OUTCLR = 0x1; } while(0)
-#define LED1a_Toggle() do { PORTA_OUTTGL = 0x1; } while(0)
-#define LED1a_GetValue() (VPORTA.IN & (0x1 << 0))
-#define LED1a_SetDigitalInput() do { PORTA_DIRCLR = 0x1; } while(0)
-#define LED1a_SetDigitalOutput() do { PORTA_DIRSET = 0x1; } while(0)
-#define LED1a_SetPullUp() do { PORTA_PIN0CTRL  |= PORT_PULLUPEN_bm; } while(0)
-#define LED1a_ResetPullUp() do { PORTA_PIN0CTRL  &= ~PORT_PULLUPEN_bm; } while(0)
-#define LED1a_SetInverted() do { PORTA_PIN0CTRL  |= PORT_INVEN_bm; } while(0)
-#define LED1a_ResetInverted() do { PORTA_PIN0CTRL  &= ~PORT_INVEN_bm; } while(0)
-#define LED1a_DisableInterruptOnChange() do { PORTA.PIN0CTRL = (PORTA.PIN0CTRL & ~PORT_ISC_gm) | 0x0 ; } while(0)
-#define LED1a_EnableInterruptForBothEdges() do { PORTA.PIN0CTRL = (PORTA.PIN0CTRL & ~PORT_ISC_gm) | 0x1 ; } while(0)
-#define LED1a_EnableInterruptForRisingEdge() do { PORTA.PIN0CTRL = (PORTA.PIN0CTRL & ~PORT_ISC_gm) | 0x2 ; } while(0)
-#define LED1a_EnableInterruptForFallingEdge() do { PORTA.PIN0CTRL = (PORTA.PIN0CTRL & ~PORT_ISC_gm) | 0x3 ; } while(0)
-#define LED1a_DisableDigitalInputBuffer() do { PORTA.PIN0CTRL = (PORTA.PIN0CTRL & ~PORT_ISC_gm) | 0x4 ; } while(0)
-#define LED1a_EnableInterruptForLowLevelSensing() do { PORTA.PIN0CTRL = (PORTA.PIN0CTRL & ~PORT_ISC_gm) | 0x5 ; } while(0)
-#define PA0_SetInterruptHandler LED1a_SetInterruptHandler
+//get/set TXD aliases
+#define TXD_SetHigh() do { PORTA_OUTSET = 0x1; } while(0)
+#define TXD_SetLow() do { PORTA_OUTCLR = 0x1; } while(0)
+#define TXD_Toggle() do { PORTA_OUTTGL = 0x1; } while(0)
+#define TXD_GetValue() (VPORTA.IN & (0x1 << 0))
+#define TXD_SetDigitalInput() do { PORTA_DIRCLR = 0x1; } while(0)
+#define TXD_SetDigitalOutput() do { PORTA_DIRSET = 0x1; } while(0)
+#define TXD_SetPullUp() do { PORTA_PIN0CTRL  |= PORT_PULLUPEN_bm; } while(0)
+#define TXD_ResetPullUp() do { PORTA_PIN0CTRL  &= ~PORT_PULLUPEN_bm; } while(0)
+#define TXD_SetInverted() do { PORTA_PIN0CTRL  |= PORT_INVEN_bm; } while(0)
+#define TXD_ResetInverted() do { PORTA_PIN0CTRL  &= ~PORT_INVEN_bm; } while(0)
+#define TXD_DisableInterruptOnChange() do { PORTA.PIN0CTRL = (PORTA.PIN0CTRL & ~PORT_ISC_gm) | 0x0 ; } while(0)
+#define TXD_EnableInterruptForBothEdges() do { PORTA.PIN0CTRL = (PORTA.PIN0CTRL & ~PORT_ISC_gm) | 0x1 ; } while(0)
+#define TXD_EnableInterruptForRisingEdge() do { PORTA.PIN0CTRL = (PORTA.PIN0CTRL & ~PORT_ISC_gm) | 0x2 ; } while(0)
+#define TXD_EnableInterruptForFallingEdge() do { PORTA.PIN0CTRL = (PORTA.PIN0CTRL & ~PORT_ISC_gm) | 0x3 ; } while(0)
+#define TXD_DisableDigitalInputBuffer() do { PORTA.PIN0CTRL = (PORTA.PIN0CTRL & ~PORT_ISC_gm) | 0x4 ; } while(0)
+#define TXD_EnableInterruptForLowLevelSensing() do { PORTA.PIN0CTRL = (PORTA.PIN0CTRL & ~PORT_ISC_gm) | 0x5 ; } while(0)
+#define PA0_SetInterruptHandler TXD_SetInterruptHandler
 
 //get/set IO_PD6 aliases
 #define IO_PD6_SetHigh() do { PORTD_OUTSET = 0x40; } while(0)
@@ -342,100 +342,119 @@
 #define IO_PA7_EnableInterruptForLowLevelSensing() do { PORTA.PIN7CTRL = (PORTA.PIN7CTRL & ~PORT_ISC_gm) | 0x5 ; } while(0)
 #define PA7_SetInterruptHandler IO_PA7_SetInterruptHandler
 
-//get/set IO_PF6 aliases
-#define IO_PF6_SetHigh() do { PORTF_OUTSET = 0x40; } while(0)
-#define IO_PF6_SetLow() do { PORTF_OUTCLR = 0x40; } while(0)
-#define IO_PF6_Toggle() do { PORTF_OUTTGL = 0x40; } while(0)
-#define IO_PF6_GetValue() (VPORTF.IN & (0x1 << 6))
-#define IO_PF6_SetDigitalInput() do { PORTF_DIRCLR = 0x40; } while(0)
-#define IO_PF6_SetDigitalOutput() do { PORTF_DIRSET = 0x40; } while(0)
-#define IO_PF6_SetPullUp() do { PORTF_PIN6CTRL  |= PORT_PULLUPEN_bm; } while(0)
-#define IO_PF6_ResetPullUp() do { PORTF_PIN6CTRL  &= ~PORT_PULLUPEN_bm; } while(0)
-#define IO_PF6_SetInverted() do { PORTF_PIN6CTRL  |= PORT_INVEN_bm; } while(0)
-#define IO_PF6_ResetInverted() do { PORTF_PIN6CTRL  &= ~PORT_INVEN_bm; } while(0)
-#define IO_PF6_DisableInterruptOnChange() do { PORTF.PIN6CTRL = (PORTF.PIN6CTRL & ~PORT_ISC_gm) | 0x0 ; } while(0)
-#define IO_PF6_EnableInterruptForBothEdges() do { PORTF.PIN6CTRL = (PORTF.PIN6CTRL & ~PORT_ISC_gm) | 0x1 ; } while(0)
-#define IO_PF6_EnableInterruptForRisingEdge() do { PORTF.PIN6CTRL = (PORTF.PIN6CTRL & ~PORT_ISC_gm) | 0x2 ; } while(0)
-#define IO_PF6_EnableInterruptForFallingEdge() do { PORTF.PIN6CTRL = (PORTF.PIN6CTRL & ~PORT_ISC_gm) | 0x3 ; } while(0)
-#define IO_PF6_DisableDigitalInputBuffer() do { PORTF.PIN6CTRL = (PORTF.PIN6CTRL & ~PORT_ISC_gm) | 0x4 ; } while(0)
-#define IO_PF6_EnableInterruptForLowLevelSensing() do { PORTF.PIN6CTRL = (PORTF.PIN6CTRL & ~PORT_ISC_gm) | 0x5 ; } while(0)
-#define PF6_SetInterruptHandler IO_PF6_SetInterruptHandler
+//get/set VHOLD aliases
+#define VHOLD_SetHigh() do { PORTA_OUTSET = 0x4; } while(0)
+#define VHOLD_SetLow() do { PORTA_OUTCLR = 0x4; } while(0)
+#define VHOLD_Toggle() do { PORTA_OUTTGL = 0x4; } while(0)
+#define VHOLD_GetValue() (VPORTA.IN & (0x1 << 2))
+#define VHOLD_SetDigitalInput() do { PORTA_DIRCLR = 0x4; } while(0)
+#define VHOLD_SetDigitalOutput() do { PORTA_DIRSET = 0x4; } while(0)
+#define VHOLD_SetPullUp() do { PORTA_PIN2CTRL  |= PORT_PULLUPEN_bm; } while(0)
+#define VHOLD_ResetPullUp() do { PORTA_PIN2CTRL  &= ~PORT_PULLUPEN_bm; } while(0)
+#define VHOLD_SetInverted() do { PORTA_PIN2CTRL  |= PORT_INVEN_bm; } while(0)
+#define VHOLD_ResetInverted() do { PORTA_PIN2CTRL  &= ~PORT_INVEN_bm; } while(0)
+#define VHOLD_DisableInterruptOnChange() do { PORTA.PIN2CTRL = (PORTA.PIN2CTRL & ~PORT_ISC_gm) | 0x0 ; } while(0)
+#define VHOLD_EnableInterruptForBothEdges() do { PORTA.PIN2CTRL = (PORTA.PIN2CTRL & ~PORT_ISC_gm) | 0x1 ; } while(0)
+#define VHOLD_EnableInterruptForRisingEdge() do { PORTA.PIN2CTRL = (PORTA.PIN2CTRL & ~PORT_ISC_gm) | 0x2 ; } while(0)
+#define VHOLD_EnableInterruptForFallingEdge() do { PORTA.PIN2CTRL = (PORTA.PIN2CTRL & ~PORT_ISC_gm) | 0x3 ; } while(0)
+#define VHOLD_DisableDigitalInputBuffer() do { PORTA.PIN2CTRL = (PORTA.PIN2CTRL & ~PORT_ISC_gm) | 0x4 ; } while(0)
+#define VHOLD_EnableInterruptForLowLevelSensing() do { PORTA.PIN2CTRL = (PORTA.PIN2CTRL & ~PORT_ISC_gm) | 0x5 ; } while(0)
+#define PA2_SetInterruptHandler VHOLD_SetInterruptHandler
 
-//get/set LED1 aliases
-#define LED1_SetHigh() do { PORTA_OUTSET = 0x4; } while(0)
-#define LED1_SetLow() do { PORTA_OUTCLR = 0x4; } while(0)
-#define LED1_Toggle() do { PORTA_OUTTGL = 0x4; } while(0)
-#define LED1_GetValue() (VPORTA.IN & (0x1 << 2))
-#define LED1_SetDigitalInput() do { PORTA_DIRCLR = 0x4; } while(0)
-#define LED1_SetDigitalOutput() do { PORTA_DIRSET = 0x4; } while(0)
-#define LED1_SetPullUp() do { PORTA_PIN2CTRL  |= PORT_PULLUPEN_bm; } while(0)
-#define LED1_ResetPullUp() do { PORTA_PIN2CTRL  &= ~PORT_PULLUPEN_bm; } while(0)
-#define LED1_SetInverted() do { PORTA_PIN2CTRL  |= PORT_INVEN_bm; } while(0)
-#define LED1_ResetInverted() do { PORTA_PIN2CTRL  &= ~PORT_INVEN_bm; } while(0)
-#define LED1_DisableInterruptOnChange() do { PORTA.PIN2CTRL = (PORTA.PIN2CTRL & ~PORT_ISC_gm) | 0x0 ; } while(0)
-#define LED1_EnableInterruptForBothEdges() do { PORTA.PIN2CTRL = (PORTA.PIN2CTRL & ~PORT_ISC_gm) | 0x1 ; } while(0)
-#define LED1_EnableInterruptForRisingEdge() do { PORTA.PIN2CTRL = (PORTA.PIN2CTRL & ~PORT_ISC_gm) | 0x2 ; } while(0)
-#define LED1_EnableInterruptForFallingEdge() do { PORTA.PIN2CTRL = (PORTA.PIN2CTRL & ~PORT_ISC_gm) | 0x3 ; } while(0)
-#define LED1_DisableDigitalInputBuffer() do { PORTA.PIN2CTRL = (PORTA.PIN2CTRL & ~PORT_ISC_gm) | 0x4 ; } while(0)
-#define LED1_EnableInterruptForLowLevelSensing() do { PORTA.PIN2CTRL = (PORTA.PIN2CTRL & ~PORT_ISC_gm) | 0x5 ; } while(0)
-#define PA2_SetInterruptHandler LED1_SetInterruptHandler
+//get/set POW_SW aliases
+#define POW_SW_SetHigh() do { PORTA_OUTSET = 0x8; } while(0)
+#define POW_SW_SetLow() do { PORTA_OUTCLR = 0x8; } while(0)
+#define POW_SW_Toggle() do { PORTA_OUTTGL = 0x8; } while(0)
+#define POW_SW_GetValue() (VPORTA.IN & (0x1 << 3))
+#define POW_SW_SetDigitalInput() do { PORTA_DIRCLR = 0x8; } while(0)
+#define POW_SW_SetDigitalOutput() do { PORTA_DIRSET = 0x8; } while(0)
+#define POW_SW_SetPullUp() do { PORTA_PIN3CTRL  |= PORT_PULLUPEN_bm; } while(0)
+#define POW_SW_ResetPullUp() do { PORTA_PIN3CTRL  &= ~PORT_PULLUPEN_bm; } while(0)
+#define POW_SW_SetInverted() do { PORTA_PIN3CTRL  |= PORT_INVEN_bm; } while(0)
+#define POW_SW_ResetInverted() do { PORTA_PIN3CTRL  &= ~PORT_INVEN_bm; } while(0)
+#define POW_SW_DisableInterruptOnChange() do { PORTA.PIN3CTRL = (PORTA.PIN3CTRL & ~PORT_ISC_gm) | 0x0 ; } while(0)
+#define POW_SW_EnableInterruptForBothEdges() do { PORTA.PIN3CTRL = (PORTA.PIN3CTRL & ~PORT_ISC_gm) | 0x1 ; } while(0)
+#define POW_SW_EnableInterruptForRisingEdge() do { PORTA.PIN3CTRL = (PORTA.PIN3CTRL & ~PORT_ISC_gm) | 0x2 ; } while(0)
+#define POW_SW_EnableInterruptForFallingEdge() do { PORTA.PIN3CTRL = (PORTA.PIN3CTRL & ~PORT_ISC_gm) | 0x3 ; } while(0)
+#define POW_SW_DisableDigitalInputBuffer() do { PORTA.PIN3CTRL = (PORTA.PIN3CTRL & ~PORT_ISC_gm) | 0x4 ; } while(0)
+#define POW_SW_EnableInterruptForLowLevelSensing() do { PORTA.PIN3CTRL = (PORTA.PIN3CTRL & ~PORT_ISC_gm) | 0x5 ; } while(0)
+#define PA3_SetInterruptHandler POW_SW_SetInterruptHandler
 
-//get/set LED2 aliases
-#define LED2_SetHigh() do { PORTA_OUTSET = 0x8; } while(0)
-#define LED2_SetLow() do { PORTA_OUTCLR = 0x8; } while(0)
-#define LED2_Toggle() do { PORTA_OUTTGL = 0x8; } while(0)
-#define LED2_GetValue() (VPORTA.IN & (0x1 << 3))
-#define LED2_SetDigitalInput() do { PORTA_DIRCLR = 0x8; } while(0)
-#define LED2_SetDigitalOutput() do { PORTA_DIRSET = 0x8; } while(0)
-#define LED2_SetPullUp() do { PORTA_PIN3CTRL  |= PORT_PULLUPEN_bm; } while(0)
-#define LED2_ResetPullUp() do { PORTA_PIN3CTRL  &= ~PORT_PULLUPEN_bm; } while(0)
-#define LED2_SetInverted() do { PORTA_PIN3CTRL  |= PORT_INVEN_bm; } while(0)
-#define LED2_ResetInverted() do { PORTA_PIN3CTRL  &= ~PORT_INVEN_bm; } while(0)
-#define LED2_DisableInterruptOnChange() do { PORTA.PIN3CTRL = (PORTA.PIN3CTRL & ~PORT_ISC_gm) | 0x0 ; } while(0)
-#define LED2_EnableInterruptForBothEdges() do { PORTA.PIN3CTRL = (PORTA.PIN3CTRL & ~PORT_ISC_gm) | 0x1 ; } while(0)
-#define LED2_EnableInterruptForRisingEdge() do { PORTA.PIN3CTRL = (PORTA.PIN3CTRL & ~PORT_ISC_gm) | 0x2 ; } while(0)
-#define LED2_EnableInterruptForFallingEdge() do { PORTA.PIN3CTRL = (PORTA.PIN3CTRL & ~PORT_ISC_gm) | 0x3 ; } while(0)
-#define LED2_DisableDigitalInputBuffer() do { PORTA.PIN3CTRL = (PORTA.PIN3CTRL & ~PORT_ISC_gm) | 0x4 ; } while(0)
-#define LED2_EnableInterruptForLowLevelSensing() do { PORTA.PIN3CTRL = (PORTA.PIN3CTRL & ~PORT_ISC_gm) | 0x5 ; } while(0)
-#define PA3_SetInterruptHandler LED2_SetInterruptHandler
+//get/set ALT_SW aliases
+#define ALT_SW_SetHigh() do { PORTF_OUTSET = 0x40; } while(0)
+#define ALT_SW_SetLow() do { PORTF_OUTCLR = 0x40; } while(0)
+#define ALT_SW_Toggle() do { PORTF_OUTTGL = 0x40; } while(0)
+#define ALT_SW_GetValue() (VPORTF.IN & (0x1 << 6))
+#define ALT_SW_SetDigitalInput() do { PORTF_DIRCLR = 0x40; } while(0)
+#define ALT_SW_SetDigitalOutput() do { PORTF_DIRSET = 0x40; } while(0)
+#define ALT_SW_SetPullUp() do { PORTF_PIN6CTRL  |= PORT_PULLUPEN_bm; } while(0)
+#define ALT_SW_ResetPullUp() do { PORTF_PIN6CTRL  &= ~PORT_PULLUPEN_bm; } while(0)
+#define ALT_SW_SetInverted() do { PORTF_PIN6CTRL  |= PORT_INVEN_bm; } while(0)
+#define ALT_SW_ResetInverted() do { PORTF_PIN6CTRL  &= ~PORT_INVEN_bm; } while(0)
+#define ALT_SW_DisableInterruptOnChange() do { PORTF.PIN6CTRL = (PORTF.PIN6CTRL & ~PORT_ISC_gm) | 0x0 ; } while(0)
+#define ALT_SW_EnableInterruptForBothEdges() do { PORTF.PIN6CTRL = (PORTF.PIN6CTRL & ~PORT_ISC_gm) | 0x1 ; } while(0)
+#define ALT_SW_EnableInterruptForRisingEdge() do { PORTF.PIN6CTRL = (PORTF.PIN6CTRL & ~PORT_ISC_gm) | 0x2 ; } while(0)
+#define ALT_SW_EnableInterruptForFallingEdge() do { PORTF.PIN6CTRL = (PORTF.PIN6CTRL & ~PORT_ISC_gm) | 0x3 ; } while(0)
+#define ALT_SW_DisableDigitalInputBuffer() do { PORTF.PIN6CTRL = (PORTF.PIN6CTRL & ~PORT_ISC_gm) | 0x4 ; } while(0)
+#define ALT_SW_EnableInterruptForLowLevelSensing() do { PORTF.PIN6CTRL = (PORTF.PIN6CTRL & ~PORT_ISC_gm) | 0x5 ; } while(0)
+#define PF6_SetInterruptHandler ALT_SW_SetInterruptHandler
 
-//get/set DEBUG aliases
-#define DEBUG_SetHigh() do { PORTA_OUTSET = 0x10; } while(0)
-#define DEBUG_SetLow() do { PORTA_OUTCLR = 0x10; } while(0)
-#define DEBUG_Toggle() do { PORTA_OUTTGL = 0x10; } while(0)
-#define DEBUG_GetValue() (VPORTA.IN & (0x1 << 4))
-#define DEBUG_SetDigitalInput() do { PORTA_DIRCLR = 0x10; } while(0)
-#define DEBUG_SetDigitalOutput() do { PORTA_DIRSET = 0x10; } while(0)
-#define DEBUG_SetPullUp() do { PORTA_PIN4CTRL  |= PORT_PULLUPEN_bm; } while(0)
-#define DEBUG_ResetPullUp() do { PORTA_PIN4CTRL  &= ~PORT_PULLUPEN_bm; } while(0)
-#define DEBUG_SetInverted() do { PORTA_PIN4CTRL  |= PORT_INVEN_bm; } while(0)
-#define DEBUG_ResetInverted() do { PORTA_PIN4CTRL  &= ~PORT_INVEN_bm; } while(0)
-#define DEBUG_DisableInterruptOnChange() do { PORTA.PIN4CTRL = (PORTA.PIN4CTRL & ~PORT_ISC_gm) | 0x0 ; } while(0)
-#define DEBUG_EnableInterruptForBothEdges() do { PORTA.PIN4CTRL = (PORTA.PIN4CTRL & ~PORT_ISC_gm) | 0x1 ; } while(0)
-#define DEBUG_EnableInterruptForRisingEdge() do { PORTA.PIN4CTRL = (PORTA.PIN4CTRL & ~PORT_ISC_gm) | 0x2 ; } while(0)
-#define DEBUG_EnableInterruptForFallingEdge() do { PORTA.PIN4CTRL = (PORTA.PIN4CTRL & ~PORT_ISC_gm) | 0x3 ; } while(0)
-#define DEBUG_DisableDigitalInputBuffer() do { PORTA.PIN4CTRL = (PORTA.PIN4CTRL & ~PORT_ISC_gm) | 0x4 ; } while(0)
-#define DEBUG_EnableInterruptForLowLevelSensing() do { PORTA.PIN4CTRL = (PORTA.PIN4CTRL & ~PORT_ISC_gm) | 0x5 ; } while(0)
-#define PA4_SetInterruptHandler DEBUG_SetInterruptHandler
+//get/set SEL_CAL aliases
+#define SEL_CAL_SetHigh() do { PORTA_OUTSET = 0x10; } while(0)
+#define SEL_CAL_SetLow() do { PORTA_OUTCLR = 0x10; } while(0)
+#define SEL_CAL_Toggle() do { PORTA_OUTTGL = 0x10; } while(0)
+#define SEL_CAL_GetValue() (VPORTA.IN & (0x1 << 4))
+#define SEL_CAL_SetDigitalInput() do { PORTA_DIRCLR = 0x10; } while(0)
+#define SEL_CAL_SetDigitalOutput() do { PORTA_DIRSET = 0x10; } while(0)
+#define SEL_CAL_SetPullUp() do { PORTA_PIN4CTRL  |= PORT_PULLUPEN_bm; } while(0)
+#define SEL_CAL_ResetPullUp() do { PORTA_PIN4CTRL  &= ~PORT_PULLUPEN_bm; } while(0)
+#define SEL_CAL_SetInverted() do { PORTA_PIN4CTRL  |= PORT_INVEN_bm; } while(0)
+#define SEL_CAL_ResetInverted() do { PORTA_PIN4CTRL  &= ~PORT_INVEN_bm; } while(0)
+#define SEL_CAL_DisableInterruptOnChange() do { PORTA.PIN4CTRL = (PORTA.PIN4CTRL & ~PORT_ISC_gm) | 0x0 ; } while(0)
+#define SEL_CAL_EnableInterruptForBothEdges() do { PORTA.PIN4CTRL = (PORTA.PIN4CTRL & ~PORT_ISC_gm) | 0x1 ; } while(0)
+#define SEL_CAL_EnableInterruptForRisingEdge() do { PORTA.PIN4CTRL = (PORTA.PIN4CTRL & ~PORT_ISC_gm) | 0x2 ; } while(0)
+#define SEL_CAL_EnableInterruptForFallingEdge() do { PORTA.PIN4CTRL = (PORTA.PIN4CTRL & ~PORT_ISC_gm) | 0x3 ; } while(0)
+#define SEL_CAL_DisableDigitalInputBuffer() do { PORTA.PIN4CTRL = (PORTA.PIN4CTRL & ~PORT_ISC_gm) | 0x4 ; } while(0)
+#define SEL_CAL_EnableInterruptForLowLevelSensing() do { PORTA.PIN4CTRL = (PORTA.PIN4CTRL & ~PORT_ISC_gm) | 0x5 ; } while(0)
+#define PA4_SetInterruptHandler SEL_CAL_SetInterruptHandler
 
-//get/set IO_PC3 aliases
-#define IO_PC3_SetHigh() do { PORTC_OUTSET = 0x8; } while(0)
-#define IO_PC3_SetLow() do { PORTC_OUTCLR = 0x8; } while(0)
-#define IO_PC3_Toggle() do { PORTC_OUTTGL = 0x8; } while(0)
-#define IO_PC3_GetValue() (VPORTC.IN & (0x1 << 3))
-#define IO_PC3_SetDigitalInput() do { PORTC_DIRCLR = 0x8; } while(0)
-#define IO_PC3_SetDigitalOutput() do { PORTC_DIRSET = 0x8; } while(0)
-#define IO_PC3_SetPullUp() do { PORTC_PIN3CTRL  |= PORT_PULLUPEN_bm; } while(0)
-#define IO_PC3_ResetPullUp() do { PORTC_PIN3CTRL  &= ~PORT_PULLUPEN_bm; } while(0)
-#define IO_PC3_SetInverted() do { PORTC_PIN3CTRL  |= PORT_INVEN_bm; } while(0)
-#define IO_PC3_ResetInverted() do { PORTC_PIN3CTRL  &= ~PORT_INVEN_bm; } while(0)
-#define IO_PC3_DisableInterruptOnChange() do { PORTC.PIN3CTRL = (PORTC.PIN3CTRL & ~PORT_ISC_gm) | 0x0 ; } while(0)
-#define IO_PC3_EnableInterruptForBothEdges() do { PORTC.PIN3CTRL = (PORTC.PIN3CTRL & ~PORT_ISC_gm) | 0x1 ; } while(0)
-#define IO_PC3_EnableInterruptForRisingEdge() do { PORTC.PIN3CTRL = (PORTC.PIN3CTRL & ~PORT_ISC_gm) | 0x2 ; } while(0)
-#define IO_PC3_EnableInterruptForFallingEdge() do { PORTC.PIN3CTRL = (PORTC.PIN3CTRL & ~PORT_ISC_gm) | 0x3 ; } while(0)
-#define IO_PC3_DisableDigitalInputBuffer() do { PORTC.PIN3CTRL = (PORTC.PIN3CTRL & ~PORT_ISC_gm) | 0x4 ; } while(0)
-#define IO_PC3_EnableInterruptForLowLevelSensing() do { PORTC.PIN3CTRL = (PORTC.PIN3CTRL & ~PORT_ISC_gm) | 0x5 ; } while(0)
-#define PC3_SetInterruptHandler IO_PC3_SetInterruptHandler
+//get/set SEL_RANGE aliases
+#define SEL_RANGE_SetHigh() do { PORTA_OUTSET = 0x20; } while(0)
+#define SEL_RANGE_SetLow() do { PORTA_OUTCLR = 0x20; } while(0)
+#define SEL_RANGE_Toggle() do { PORTA_OUTTGL = 0x20; } while(0)
+#define SEL_RANGE_GetValue() (VPORTA.IN & (0x1 << 5))
+#define SEL_RANGE_SetDigitalInput() do { PORTA_DIRCLR = 0x20; } while(0)
+#define SEL_RANGE_SetDigitalOutput() do { PORTA_DIRSET = 0x20; } while(0)
+#define SEL_RANGE_SetPullUp() do { PORTA_PIN5CTRL  |= PORT_PULLUPEN_bm; } while(0)
+#define SEL_RANGE_ResetPullUp() do { PORTA_PIN5CTRL  &= ~PORT_PULLUPEN_bm; } while(0)
+#define SEL_RANGE_SetInverted() do { PORTA_PIN5CTRL  |= PORT_INVEN_bm; } while(0)
+#define SEL_RANGE_ResetInverted() do { PORTA_PIN5CTRL  &= ~PORT_INVEN_bm; } while(0)
+#define SEL_RANGE_DisableInterruptOnChange() do { PORTA.PIN5CTRL = (PORTA.PIN5CTRL & ~PORT_ISC_gm) | 0x0 ; } while(0)
+#define SEL_RANGE_EnableInterruptForBothEdges() do { PORTA.PIN5CTRL = (PORTA.PIN5CTRL & ~PORT_ISC_gm) | 0x1 ; } while(0)
+#define SEL_RANGE_EnableInterruptForRisingEdge() do { PORTA.PIN5CTRL = (PORTA.PIN5CTRL & ~PORT_ISC_gm) | 0x2 ; } while(0)
+#define SEL_RANGE_EnableInterruptForFallingEdge() do { PORTA.PIN5CTRL = (PORTA.PIN5CTRL & ~PORT_ISC_gm) | 0x3 ; } while(0)
+#define SEL_RANGE_DisableDigitalInputBuffer() do { PORTA.PIN5CTRL = (PORTA.PIN5CTRL & ~PORT_ISC_gm) | 0x4 ; } while(0)
+#define SEL_RANGE_EnableInterruptForLowLevelSensing() do { PORTA.PIN5CTRL = (PORTA.PIN5CTRL & ~PORT_ISC_gm) | 0x5 ; } while(0)
+#define PA5_SetInterruptHandler SEL_RANGE_SetInterruptHandler
+
+//get/set LCD_CS aliases
+#define LCD_CS_SetHigh() do { PORTC_OUTSET = 0x8; } while(0)
+#define LCD_CS_SetLow() do { PORTC_OUTCLR = 0x8; } while(0)
+#define LCD_CS_Toggle() do { PORTC_OUTTGL = 0x8; } while(0)
+#define LCD_CS_GetValue() (VPORTC.IN & (0x1 << 3))
+#define LCD_CS_SetDigitalInput() do { PORTC_DIRCLR = 0x8; } while(0)
+#define LCD_CS_SetDigitalOutput() do { PORTC_DIRSET = 0x8; } while(0)
+#define LCD_CS_SetPullUp() do { PORTC_PIN3CTRL  |= PORT_PULLUPEN_bm; } while(0)
+#define LCD_CS_ResetPullUp() do { PORTC_PIN3CTRL  &= ~PORT_PULLUPEN_bm; } while(0)
+#define LCD_CS_SetInverted() do { PORTC_PIN3CTRL  |= PORT_INVEN_bm; } while(0)
+#define LCD_CS_ResetInverted() do { PORTC_PIN3CTRL  &= ~PORT_INVEN_bm; } while(0)
+#define LCD_CS_DisableInterruptOnChange() do { PORTC.PIN3CTRL = (PORTC.PIN3CTRL & ~PORT_ISC_gm) | 0x0 ; } while(0)
+#define LCD_CS_EnableInterruptForBothEdges() do { PORTC.PIN3CTRL = (PORTC.PIN3CTRL & ~PORT_ISC_gm) | 0x1 ; } while(0)
+#define LCD_CS_EnableInterruptForRisingEdge() do { PORTC.PIN3CTRL = (PORTC.PIN3CTRL & ~PORT_ISC_gm) | 0x2 ; } while(0)
+#define LCD_CS_EnableInterruptForFallingEdge() do { PORTC.PIN3CTRL = (PORTC.PIN3CTRL & ~PORT_ISC_gm) | 0x3 ; } while(0)
+#define LCD_CS_DisableDigitalInputBuffer() do { PORTC.PIN3CTRL = (PORTC.PIN3CTRL & ~PORT_ISC_gm) | 0x4 ; } while(0)
+#define LCD_CS_EnableInterruptForLowLevelSensing() do { PORTC.PIN3CTRL = (PORTC.PIN3CTRL & ~PORT_ISC_gm) | 0x5 ; } while(0)
+#define PC3_SetInterruptHandler LCD_CS_SetInterruptHandler
 
 /**
  * @ingroup  pinsdriver
@@ -444,69 +463,6 @@
  * @return none
  */
 void PIN_MANAGER_Initialize();
-
-/**
- * @ingroup  pinsdriver
- * @brief Default Interrupt Handler for IO_PC1 pin. 
- *        This is a predefined interrupt handler to be used together with the IO_PC1_SetInterruptHandler() method.
- *        This handler is called every time the IO_PC1 ISR is executed. 
- * @pre PIN_MANAGER_Initialize() has been called at least once
- * @param none
- * @return none
- */
-void IO_PC1_DefaultInterruptHandler(void);
-
-/**
- * @ingroup  pinsdriver
- * @brief Interrupt Handler Setter for IO_PC1 pin input-sense-config functionality.
- *        Allows selecting an interrupt handler for IO_PC1 at application runtime
- * @pre PIN_MANAGER_Initialize() has been called at least once
- * @param InterruptHandler function pointer.
- * @return none
- */
-void IO_PC1_SetInterruptHandler(void (* interruptHandler)(void)) ; 
-
-/**
- * @ingroup  pinsdriver
- * @brief Default Interrupt Handler for IO_PC0 pin. 
- *        This is a predefined interrupt handler to be used together with the IO_PC0_SetInterruptHandler() method.
- *        This handler is called every time the IO_PC0 ISR is executed. 
- * @pre PIN_MANAGER_Initialize() has been called at least once
- * @param none
- * @return none
- */
-void IO_PC0_DefaultInterruptHandler(void);
-
-/**
- * @ingroup  pinsdriver
- * @brief Interrupt Handler Setter for IO_PC0 pin input-sense-config functionality.
- *        Allows selecting an interrupt handler for IO_PC0 at application runtime
- * @pre PIN_MANAGER_Initialize() has been called at least once
- * @param InterruptHandler function pointer.
- * @return none
- */
-void IO_PC0_SetInterruptHandler(void (* interruptHandler)(void)) ; 
-
-/**
- * @ingroup  pinsdriver
- * @brief Default Interrupt Handler for IO_PC2 pin. 
- *        This is a predefined interrupt handler to be used together with the IO_PC2_SetInterruptHandler() method.
- *        This handler is called every time the IO_PC2 ISR is executed. 
- * @pre PIN_MANAGER_Initialize() has been called at least once
- * @param none
- * @return none
- */
-void IO_PC2_DefaultInterruptHandler(void);
-
-/**
- * @ingroup  pinsdriver
- * @brief Interrupt Handler Setter for IO_PC2 pin input-sense-config functionality.
- *        Allows selecting an interrupt handler for IO_PC2 at application runtime
- * @pre PIN_MANAGER_Initialize() has been called at least once
- * @param InterruptHandler function pointer.
- * @return none
- */
-void IO_PC2_SetInterruptHandler(void (* interruptHandler)(void)) ; 
 
 /**
  * @ingroup  pinsdriver
@@ -528,6 +484,69 @@ void IO_PD4_DefaultInterruptHandler(void);
  * @return none
  */
 void IO_PD4_SetInterruptHandler(void (* interruptHandler)(void)) ; 
+
+/**
+ * @ingroup  pinsdriver
+ * @brief Default Interrupt Handler for LCD_RS pin. 
+ *        This is a predefined interrupt handler to be used together with the LCD_RS_SetInterruptHandler() method.
+ *        This handler is called every time the LCD_RS ISR is executed. 
+ * @pre PIN_MANAGER_Initialize() has been called at least once
+ * @param none
+ * @return none
+ */
+void LCD_RS_DefaultInterruptHandler(void);
+
+/**
+ * @ingroup  pinsdriver
+ * @brief Interrupt Handler Setter for LCD_RS pin input-sense-config functionality.
+ *        Allows selecting an interrupt handler for LCD_RS at application runtime
+ * @pre PIN_MANAGER_Initialize() has been called at least once
+ * @param InterruptHandler function pointer.
+ * @return none
+ */
+void LCD_RS_SetInterruptHandler(void (* interruptHandler)(void)) ; 
+
+/**
+ * @ingroup  pinsdriver
+ * @brief Default Interrupt Handler for LCD_DO pin. 
+ *        This is a predefined interrupt handler to be used together with the LCD_DO_SetInterruptHandler() method.
+ *        This handler is called every time the LCD_DO ISR is executed. 
+ * @pre PIN_MANAGER_Initialize() has been called at least once
+ * @param none
+ * @return none
+ */
+void LCD_DO_DefaultInterruptHandler(void);
+
+/**
+ * @ingroup  pinsdriver
+ * @brief Interrupt Handler Setter for LCD_DO pin input-sense-config functionality.
+ *        Allows selecting an interrupt handler for LCD_DO at application runtime
+ * @pre PIN_MANAGER_Initialize() has been called at least once
+ * @param InterruptHandler function pointer.
+ * @return none
+ */
+void LCD_DO_SetInterruptHandler(void (* interruptHandler)(void)) ; 
+
+/**
+ * @ingroup  pinsdriver
+ * @brief Default Interrupt Handler for LCD_SCK pin. 
+ *        This is a predefined interrupt handler to be used together with the LCD_SCK_SetInterruptHandler() method.
+ *        This handler is called every time the LCD_SCK ISR is executed. 
+ * @pre PIN_MANAGER_Initialize() has been called at least once
+ * @param none
+ * @return none
+ */
+void LCD_SCK_DefaultInterruptHandler(void);
+
+/**
+ * @ingroup  pinsdriver
+ * @brief Interrupt Handler Setter for LCD_SCK pin input-sense-config functionality.
+ *        Allows selecting an interrupt handler for LCD_SCK at application runtime
+ * @pre PIN_MANAGER_Initialize() has been called at least once
+ * @param InterruptHandler function pointer.
+ * @return none
+ */
+void LCD_SCK_SetInterruptHandler(void (* interruptHandler)(void)) ; 
 
 /**
  * @ingroup  pinsdriver
@@ -615,45 +634,45 @@ void IO_PD5_SetInterruptHandler(void (* interruptHandler)(void)) ;
 
 /**
  * @ingroup  pinsdriver
- * @brief Default Interrupt Handler for LED2a pin. 
- *        This is a predefined interrupt handler to be used together with the LED2a_SetInterruptHandler() method.
- *        This handler is called every time the LED2a ISR is executed. 
+ * @brief Default Interrupt Handler for RXD pin. 
+ *        This is a predefined interrupt handler to be used together with the RXD_SetInterruptHandler() method.
+ *        This handler is called every time the RXD ISR is executed. 
  * @pre PIN_MANAGER_Initialize() has been called at least once
  * @param none
  * @return none
  */
-void LED2a_DefaultInterruptHandler(void);
+void RXD_DefaultInterruptHandler(void);
 
 /**
  * @ingroup  pinsdriver
- * @brief Interrupt Handler Setter for LED2a pin input-sense-config functionality.
- *        Allows selecting an interrupt handler for LED2a at application runtime
+ * @brief Interrupt Handler Setter for RXD pin input-sense-config functionality.
+ *        Allows selecting an interrupt handler for RXD at application runtime
  * @pre PIN_MANAGER_Initialize() has been called at least once
  * @param InterruptHandler function pointer.
  * @return none
  */
-void LED2a_SetInterruptHandler(void (* interruptHandler)(void)) ; 
+void RXD_SetInterruptHandler(void (* interruptHandler)(void)) ; 
 
 /**
  * @ingroup  pinsdriver
- * @brief Default Interrupt Handler for LED1a pin. 
- *        This is a predefined interrupt handler to be used together with the LED1a_SetInterruptHandler() method.
- *        This handler is called every time the LED1a ISR is executed. 
+ * @brief Default Interrupt Handler for TXD pin. 
+ *        This is a predefined interrupt handler to be used together with the TXD_SetInterruptHandler() method.
+ *        This handler is called every time the TXD ISR is executed. 
  * @pre PIN_MANAGER_Initialize() has been called at least once
  * @param none
  * @return none
  */
-void LED1a_DefaultInterruptHandler(void);
+void TXD_DefaultInterruptHandler(void);
 
 /**
  * @ingroup  pinsdriver
- * @brief Interrupt Handler Setter for LED1a pin input-sense-config functionality.
- *        Allows selecting an interrupt handler for LED1a at application runtime
+ * @brief Interrupt Handler Setter for TXD pin input-sense-config functionality.
+ *        Allows selecting an interrupt handler for TXD at application runtime
  * @pre PIN_MANAGER_Initialize() has been called at least once
  * @param InterruptHandler function pointer.
  * @return none
  */
-void LED1a_SetInterruptHandler(void (* interruptHandler)(void)) ; 
+void TXD_SetInterruptHandler(void (* interruptHandler)(void)) ; 
 
 /**
  * @ingroup  pinsdriver
@@ -783,106 +802,127 @@ void IO_PA7_SetInterruptHandler(void (* interruptHandler)(void)) ;
 
 /**
  * @ingroup  pinsdriver
- * @brief Default Interrupt Handler for IO_PF6 pin. 
- *        This is a predefined interrupt handler to be used together with the IO_PF6_SetInterruptHandler() method.
- *        This handler is called every time the IO_PF6 ISR is executed. 
+ * @brief Default Interrupt Handler for VHOLD pin. 
+ *        This is a predefined interrupt handler to be used together with the VHOLD_SetInterruptHandler() method.
+ *        This handler is called every time the VHOLD ISR is executed. 
  * @pre PIN_MANAGER_Initialize() has been called at least once
  * @param none
  * @return none
  */
-void IO_PF6_DefaultInterruptHandler(void);
+void VHOLD_DefaultInterruptHandler(void);
 
 /**
  * @ingroup  pinsdriver
- * @brief Interrupt Handler Setter for IO_PF6 pin input-sense-config functionality.
- *        Allows selecting an interrupt handler for IO_PF6 at application runtime
+ * @brief Interrupt Handler Setter for VHOLD pin input-sense-config functionality.
+ *        Allows selecting an interrupt handler for VHOLD at application runtime
  * @pre PIN_MANAGER_Initialize() has been called at least once
  * @param InterruptHandler function pointer.
  * @return none
  */
-void IO_PF6_SetInterruptHandler(void (* interruptHandler)(void)) ; 
+void VHOLD_SetInterruptHandler(void (* interruptHandler)(void)) ; 
 
 /**
  * @ingroup  pinsdriver
- * @brief Default Interrupt Handler for LED1 pin. 
- *        This is a predefined interrupt handler to be used together with the LED1_SetInterruptHandler() method.
- *        This handler is called every time the LED1 ISR is executed. 
+ * @brief Default Interrupt Handler for POW_SW pin. 
+ *        This is a predefined interrupt handler to be used together with the POW_SW_SetInterruptHandler() method.
+ *        This handler is called every time the POW_SW ISR is executed. 
  * @pre PIN_MANAGER_Initialize() has been called at least once
  * @param none
  * @return none
  */
-void LED1_DefaultInterruptHandler(void);
+void POW_SW_DefaultInterruptHandler(void);
 
 /**
  * @ingroup  pinsdriver
- * @brief Interrupt Handler Setter for LED1 pin input-sense-config functionality.
- *        Allows selecting an interrupt handler for LED1 at application runtime
+ * @brief Interrupt Handler Setter for POW_SW pin input-sense-config functionality.
+ *        Allows selecting an interrupt handler for POW_SW at application runtime
  * @pre PIN_MANAGER_Initialize() has been called at least once
  * @param InterruptHandler function pointer.
  * @return none
  */
-void LED1_SetInterruptHandler(void (* interruptHandler)(void)) ; 
+void POW_SW_SetInterruptHandler(void (* interruptHandler)(void)) ; 
 
 /**
  * @ingroup  pinsdriver
- * @brief Default Interrupt Handler for LED2 pin. 
- *        This is a predefined interrupt handler to be used together with the LED2_SetInterruptHandler() method.
- *        This handler is called every time the LED2 ISR is executed. 
+ * @brief Default Interrupt Handler for ALT_SW pin. 
+ *        This is a predefined interrupt handler to be used together with the ALT_SW_SetInterruptHandler() method.
+ *        This handler is called every time the ALT_SW ISR is executed. 
  * @pre PIN_MANAGER_Initialize() has been called at least once
  * @param none
  * @return none
  */
-void LED2_DefaultInterruptHandler(void);
+void ALT_SW_DefaultInterruptHandler(void);
 
 /**
  * @ingroup  pinsdriver
- * @brief Interrupt Handler Setter for LED2 pin input-sense-config functionality.
- *        Allows selecting an interrupt handler for LED2 at application runtime
+ * @brief Interrupt Handler Setter for ALT_SW pin input-sense-config functionality.
+ *        Allows selecting an interrupt handler for ALT_SW at application runtime
  * @pre PIN_MANAGER_Initialize() has been called at least once
  * @param InterruptHandler function pointer.
  * @return none
  */
-void LED2_SetInterruptHandler(void (* interruptHandler)(void)) ; 
+void ALT_SW_SetInterruptHandler(void (* interruptHandler)(void)) ; 
 
 /**
  * @ingroup  pinsdriver
- * @brief Default Interrupt Handler for DEBUG pin. 
- *        This is a predefined interrupt handler to be used together with the DEBUG_SetInterruptHandler() method.
- *        This handler is called every time the DEBUG ISR is executed. 
+ * @brief Default Interrupt Handler for SEL_CAL pin. 
+ *        This is a predefined interrupt handler to be used together with the SEL_CAL_SetInterruptHandler() method.
+ *        This handler is called every time the SEL_CAL ISR is executed. 
  * @pre PIN_MANAGER_Initialize() has been called at least once
  * @param none
  * @return none
  */
-void DEBUG_DefaultInterruptHandler(void);
+void SEL_CAL_DefaultInterruptHandler(void);
 
 /**
  * @ingroup  pinsdriver
- * @brief Interrupt Handler Setter for DEBUG pin input-sense-config functionality.
- *        Allows selecting an interrupt handler for DEBUG at application runtime
+ * @brief Interrupt Handler Setter for SEL_CAL pin input-sense-config functionality.
+ *        Allows selecting an interrupt handler for SEL_CAL at application runtime
  * @pre PIN_MANAGER_Initialize() has been called at least once
  * @param InterruptHandler function pointer.
  * @return none
  */
-void DEBUG_SetInterruptHandler(void (* interruptHandler)(void)) ; 
+void SEL_CAL_SetInterruptHandler(void (* interruptHandler)(void)) ; 
 
 /**
  * @ingroup  pinsdriver
- * @brief Default Interrupt Handler for IO_PC3 pin. 
- *        This is a predefined interrupt handler to be used together with the IO_PC3_SetInterruptHandler() method.
- *        This handler is called every time the IO_PC3 ISR is executed. 
+ * @brief Default Interrupt Handler for SEL_RANGE pin. 
+ *        This is a predefined interrupt handler to be used together with the SEL_RANGE_SetInterruptHandler() method.
+ *        This handler is called every time the SEL_RANGE ISR is executed. 
  * @pre PIN_MANAGER_Initialize() has been called at least once
  * @param none
  * @return none
  */
-void IO_PC3_DefaultInterruptHandler(void);
+void SEL_RANGE_DefaultInterruptHandler(void);
 
 /**
  * @ingroup  pinsdriver
- * @brief Interrupt Handler Setter for IO_PC3 pin input-sense-config functionality.
- *        Allows selecting an interrupt handler for IO_PC3 at application runtime
+ * @brief Interrupt Handler Setter for SEL_RANGE pin input-sense-config functionality.
+ *        Allows selecting an interrupt handler for SEL_RANGE at application runtime
  * @pre PIN_MANAGER_Initialize() has been called at least once
  * @param InterruptHandler function pointer.
  * @return none
  */
-void IO_PC3_SetInterruptHandler(void (* interruptHandler)(void)) ; 
+void SEL_RANGE_SetInterruptHandler(void (* interruptHandler)(void)) ; 
+
+/**
+ * @ingroup  pinsdriver
+ * @brief Default Interrupt Handler for LCD_CS pin. 
+ *        This is a predefined interrupt handler to be used together with the LCD_CS_SetInterruptHandler() method.
+ *        This handler is called every time the LCD_CS ISR is executed. 
+ * @pre PIN_MANAGER_Initialize() has been called at least once
+ * @param none
+ * @return none
+ */
+void LCD_CS_DefaultInterruptHandler(void);
+
+/**
+ * @ingroup  pinsdriver
+ * @brief Interrupt Handler Setter for LCD_CS pin input-sense-config functionality.
+ *        Allows selecting an interrupt handler for LCD_CS at application runtime
+ * @pre PIN_MANAGER_Initialize() has been called at least once
+ * @param InterruptHandler function pointer.
+ * @return none
+ */
+void LCD_CS_SetInterruptHandler(void (* interruptHandler)(void)) ; 
 #endif /* PINS_H_INCLUDED */

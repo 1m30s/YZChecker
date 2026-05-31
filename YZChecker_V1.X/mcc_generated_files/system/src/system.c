@@ -41,7 +41,7 @@ void SYSTEM_Initialize(void)
     CLOCK_Initialize();
     PIN_MANAGER_Initialize();
     ADC0_Initialize();
-    SPI1_Host_Initialize();
+    SPI1_Initialize();
     TCA0_Initialize();
     TCB0_Initialize();
     TCB2_Initialize();
@@ -51,6 +51,7 @@ void SYSTEM_Initialize(void)
     DAC0_Initialize();
     EVSYS_Initialize();
     OPAMP_Initialize();
+    RTC_Initialize();
     SLPCTRL_Initialize();
     USART0_Initialize();
     VREF_Initialize();

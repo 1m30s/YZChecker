@@ -9,7 +9,7 @@
 
 #define ADC_CONVERSION_SIGNAL 0
 // 0: Normal operation
-// 1: Output adc conv to PA6 (LUT0)
+// 1: Output adc conv status to PA6 (LUT0)
 
 // Note: Storage size must be multiple of signal wavelength
 #if ADC_MODE_DEBUG
@@ -23,7 +23,7 @@
 
 #define ADC_RESOLUTION 4096
 
-#define EXT_GAIN -10.0
+#define EXT_GAIN -15.667
 
 // Auto range function
 #define ADC_OVF_0 128
