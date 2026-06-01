@@ -78,9 +78,12 @@ const uint16_t g_freqList[]       = {50,60,100,200,500,1000,2000};
 // Multiply (1+i g_phaseCompensation[], which is reactance) over measured signal
 // Primary
 //const float g_phaseCompensation[] = {0.677,	0.564,	0.339,	0.169,	0.068,	0.034,	0.017}; // 47k, 100nF
-const float g_phaseCompensation1[] = {0.226,	0.188,	0.113,	0.056,	0.023,	0.011,	0.006}; // 300k, 47nF
+//const float g_phaseCompensation1[] = {0.226,	0.188,	0.113,	0.056,	0.023,	0.011,	0.006}; // 300k, 47nF
+const float g_extAmpGainRe[] = {-14.91,-15.13,-15.47,-15.62,-15.66,-15.66,-15.67};
+const float g_extAmpGainIm[] = {3.365,2.847,1.746,0.881,0.353,0.177,0.088};
+
 // Secondary
-const float g_phaseCompensation2[] = {0.036,	0.030,	0.018,	0.009,	0.004,	0.002,	0.001}; // 4k, 22uF
+const float g_phaseCompensation2[] = {-0.036, -0.030,	-0.018,	-0.009,	-0.004,	-0.002,	-0.001}; // 4k, 22uF
 
 // Default value of pStatus->outputImp
 const float g_outImpRe = 10000.0;
@@ -154,8 +157,9 @@ int16_t ADC_GetPGAGain()
 	else return 1;
 }
 
-// Read last data and determine if change pga gain
-// Call this before DC cut
+// Auto range function
+// Read last data and determine if we should change pga gain
+// Call this before DC cut (that is, raw value is unsigned)
 uint8_t ADC_GetNextGainCh()
 {
 #define CH_MAX 2
@@ -166,35 +170,40 @@ uint8_t ADC_GetNextGainCh()
 	
 	uint16_t i;
 	uint32_t avg = 0, mean = 0;
+	uint16_t vmin=65535, vmax=0;
 	uint8_t  over_under = 0;
 	for(i=0; i<ADC_STORAGE_SIZE; i++)
 	{
-		uint16_t d = g_adcStorage1[i];
+		uint16_t d = (uint16_t)g_adcStorage1[i];
 		if(d > ADC_OVF_1) over_under = 1;
 		else if(d < ADC_OVF_0) over_under = 1;
+		if(d > vmax) {/*printf("*+ d/vmax=%d,%d\n", d,vmax);*/vmax = d;}
+		else if(d < vmin) {/*printf("*- d/vmin=%d,%d\n", d,vmin);*/ vmin = d;}
 		avg += d;
 	}
 	avg /= ADC_STORAGE_SIZE;
 	for(i=0; i<ADC_STORAGE_SIZE; i++)
 	{
-		uint16_t d = g_adcStorage1[i];
-		if(d > avg) mean += d - avg;
-		else mean += avg - d;
+		int16_t d = g_adcStorage1[i];
+		// sigma(|d-avg|)/N)
+		if(d>avg) mean += (d - avg);
+		else mean += (avg - d);
 	}
-	mean /= ADC_STORAGE_SIZE;
-	if(DEBUG_PRINT) printf("mean = %d\n", mean);
+//	mean /= ADC_STORAGE_SIZE;
+//	if(DEBUG_PRINT) printf("mean = %d\n", mean);
+	if(DEBUG_PRINT) printf("max = %d, min = %d\n", vmax, vmin);
 	
-	if(mean < ADC_UNDER) over_under = 2;
+//	if(mean < ADC_UNDER) over_under = 2;
+	if(vmax - vmin < ADC_UNDER) over_under = 2;
 	
-	if(DEBUG_PRINT)
-	{
-		if(over_under == 1) printf("* RANGE_OVER\n");
-		else if(over_under == 2) printf("* RANGE_UNDER\n");
+	if(over_under == 1 && curCh > 0) {
+		curCh --; // Level over: decrease gain
+		if(DEBUG_PRINT) printf("* RANGE_OVER\n");
 	}
-	
-	if(over_under == 1 && curCh > 0) curCh --; // Level over: decrease gain
-	else if(over_under == 2 && curCh < CH_MAX) curCh ++; // Too low: increase gain
-
+	else if(over_under == 2 && curCh < CH_MAX) {
+		curCh ++; // Too low: increase gain
+		if(DEBUG_PRINT) printf("* RANGE_UNDER\n");
+	}
 	return curCh;
 }
 
@@ -257,8 +266,8 @@ static void ADC_Sequencer()
 		case 0: // start conv
 			// Overwrite sample length
 			ADC0.SAMPCTRL = 40; // 43us/conversion
-			//ADC0_ChannelSelect(g_measureCh); // After PGA
-			ADC0_ChannelSelect(ADC0_CHANNEL_AIN3); // PGA_IN
+			ADC0_ChannelSelect(g_measureCh); // After PGA
+			//ADC0_ChannelSelect(ADC0_CHANNEL_AIN3); // PGA_IN
 			//ADC0_ChannelSelect(ADC0_CHANNEL_AIN2); // OP0OUT
 			//ADC0_ChannelSelect(ADC0_CHANNEL_AIN5); // OP1OUT
 			//ADC0_ChannelSelect(ADC0_CHANNEL_AIN4); // Another channel
@@ -432,8 +441,10 @@ struct sMeasureParam
 {
 	uint8_t  calDone;
 	float    outputImpRe[16], outputImpIm[16]; // impedance for each frequency index of g_freqList
-	float    phaseCompensation1[16];
+//	float    phaseCompensation1[16];
 	float    phaseCompensation2[16];
+	float	 extAmpGainRe[16];
+	float	 extAmpGainIm[16];
 	
 	// Measure condition
 	uint8_t  curFreqIdx; // current frequency index. actual frequency is g_freqList[curFreqIdx].
@@ -477,11 +488,15 @@ void DSP_LoadCalibrationValue(struct sMeasureParam* pStatus)
 			if(i < FREQ_LIST_LENGTH)
 			{
 				pStatus->outputImpIm[i] = g_outImpIm[i];
-				pStatus->phaseCompensation1[i] = g_phaseCompensation1[i];
+				//pStatus->phaseCompensation1[i] = g_phaseCompensation1[i];
+				pStatus->extAmpGainRe[i] = g_extAmpGainRe[i];
+				pStatus->extAmpGainIm[i] = g_extAmpGainIm[i];
 				pStatus->phaseCompensation2[i] = g_phaseCompensation2[i];
 			}else{
+				pStatus->extAmpGainRe[i] = 0;
+				pStatus->extAmpGainIm[i] = 0;
 				pStatus->outputImpIm[i] = 0;
-				pStatus->phaseCompensation1[i] = 0;
+				//pStatus->phaseCompensation1[i] = 0;
 			}
 		}
 		
@@ -567,12 +582,13 @@ void   DSP_RemoveDCOffset(int16_t* signal, uint16_t length)
 	}
 }
 
+// Phase fix and Apply IQ Mixer
 uint8_t DSP_AnalyzeChannelData(struct sResultData* pResult, const struct sMeasureParam* pParam)
 {
 	const int16_t* meas = g_adcStorage1; // measured signal
 	const int16_t* ref  = g_adcStorage3; // phase and gain ref
 	
-	float comp1 = pParam->phaseCompensation1[pParam->curFreqIdx];
+	//float comp1 = pParam->phaseCompensation1[pParam->curFreqIdx];
 	float comp2 = pParam->phaseCompensation2[pParam->curFreqIdx];
 	
 	float ref_i, ref_q;
@@ -584,10 +600,6 @@ uint8_t DSP_AnalyzeChannelData(struct sResultData* pResult, const struct sMeasur
 	// a+bi * (1+di) = a-bd + (b+ad)i
 	{
 		float temp = meas_i;
-		meas_i = meas_i - meas_q*comp1;
-		meas_q = meas_q + temp*comp1;
-
-		temp = meas_i;
 		meas_i = meas_i - meas_q*comp2;
 		meas_q = meas_q + temp*comp2;
 	}
@@ -596,13 +608,19 @@ uint8_t DSP_AnalyzeChannelData(struct sResultData* pResult, const struct sMeasur
 	if(DEBUG_PRINT) printf("|raw_meas|=%d\n", (int)(meas_i*meas_i+ meas_q*meas_q));
 	
 	// Apply gain
-	ref_i  *= 225.0;
-	ref_q  *= 225.0;
-	meas_i *= 225.0/(float)ADC_GetPGAGain() / EXT_GAIN;
-	meas_q *= 225.0/(float)ADC_GetPGAGain() / EXT_GAIN;
+	ref_i  *= (float)ADC_GetPGAGain();
+	ref_q  *= (float)ADC_GetPGAGain();
+	meas_i *= 1.0;
+	meas_q *= 1.0;
+	// ext amp gain as complex value
+	{
+		float ri = ref_i, rq = ref_q;
+		ref_i = ri * pParam->extAmpGainRe[pParam->curFreqIdx] - rq * pParam->extAmpGainIm[pParam->curFreqIdx];
+		ref_q = ri * pParam->extAmpGainIm[pParam->curFreqIdx] + rq * pParam->extAmpGainRe[pParam->curFreqIdx];
+	}
 	
 	// set result
-	pResult->refI = ref_i; // mV
+	pResult->refI = ref_i;
 	pResult->refQ = ref_q;
 	pResult->measI = meas_i;
 	pResult->measQ = meas_q;
@@ -684,12 +702,23 @@ uint8_t DSP_CalculateImpedance(struct sResultData* pResult, const struct sMeasur
 uint8_t DSP_PrintResult(const struct sResultData* pResult)
 {
 //	printf("DC Voltage = %dmV\n", pResult->dcVoltage);
-	printf("Gain=x%d, Ref IQ = %d%+di/ Meas IQ (x10) = %d%+di\n", 
+	printf("Gain=x%d, Ref IQ = %d%+di/ Meas IQ (After ACD) = %d%+di\n", 
 		ADC_GetPGAGain(),
 		(int)pResult->refI, (int)pResult->refQ, (int)(pResult->measI * EXT_GAIN), (int)(pResult->measQ * EXT_GAIN));
 	printf("Phase diff = %d deg\n", (int)pResult->phaseDiff);
-	printf("Impedance = %d%+di ohm, |X| = %d ohm %+d deg\n", 
-		(int)pResult->impedanceRe, (int)pResult->impedanceIm, (int)pResult->reactance, (int)pResult->impedanceDeg);
+	
+	int impInt[2] = {(int)pResult->impedanceRe, (int)pResult->impedanceIm};
+	int impFrc[2] = {(int)(pResult->impedanceRe*10) - impInt[0]*10, 
+		(pResult->impedanceIm >= 0) ? ((int)(pResult->impedanceIm*10) - impInt[1]*10):
+		((int)(-pResult->impedanceIm*10) + impInt[1]*10) };
+	
+	
+//	printf("Impedance = %d%+di ohm, |X| = %d ohm %+d deg\n", 
+//		(int)pResult->impedanceRe, (int)pResult->impedanceIm, 
+//		(int)pResult->reactance, (int)pResult->impedanceDeg);
+	printf("Impedance = %d.%01d%+d.%01di ohm, |X| = %d ohm %+d deg\n", 
+		impInt[0], impFrc[0], impInt[1], impFrc[1],
+		(int)pResult->reactance, (int)pResult->impedanceDeg);
 	//while(1);
 }
 
@@ -843,7 +872,7 @@ void CheckRegisterAccess()
 }
 void PrintStatus()
 {
-	printf("YZChecker V1.0 / Y-Logic\n");
+	printf(APPL_MSG);
 	//printf("OP0 CAL = %d\n", OPAMP.OP0CAL);
 	//printf("OP1 CAL = %d\n", OPAMP.OP1CAL);
 }
