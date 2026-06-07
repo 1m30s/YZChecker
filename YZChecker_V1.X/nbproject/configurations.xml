@@ -86,6 +86,9 @@
     <logicalFolder name="SourceFiles"
                    displayName="Source Files"
                    projectFiles="true">
+      <logicalFolder name="AQM1248" displayName="AQM1248" projectFiles="true">
+        <itemPath>AQM1248/AQM1248_Driver.c</itemPath>
+      </logicalFolder>
       <logicalFolder name="MCC Generated Files"
                      displayName="MCC Generated Files"
                      projectFiles="true">

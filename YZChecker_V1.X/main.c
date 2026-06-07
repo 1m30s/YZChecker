@@ -43,6 +43,8 @@
 
 #include "main.h"
 
+#include "AQM1248/AQM1248_Driver.h"
+
 struct sEEPData{
 	uint8_t d[16];
 };
@@ -125,9 +127,10 @@ void ADC_SetPGAGain(uint8_t gainCh)
 		g_measureCh = 3;
 		
 		//MUXBOT Negative input pin for OPn; MUXTOP OPn output; MUXWIP R1 = 1R, R2 = 15R, R2/R1 = 15; 
-		//OPAMP.OP0RESMUX = 0xE9;
+		if(ALT_SW_GetValue() == 0) OPAMP.OP0RESMUX = 0xE9; // connect
+		else OPAMP.OP0RESMUX = 0xE1; // disconnect
 		//OPAMP.OP0RESMUX = 0x69; // G=-1
-		OPAMP.OP0RESMUX = 0xE1; // disconnect
+		//OPAMP.OP0RESMUX = 0xE1; // disconnect
 		//MUXBOT Link OP[n-1] output; MUXTOP OPn output; MUXWIP R1 = 1R, R2 = 15R, R2/R1 = 15; 
 		OPAMP.OP1RESMUX = 0x71; // G=-1
 	}
@@ -265,7 +268,7 @@ static void ADC_Sequencer()
 	{
 		case 0: // start conv
 			// Overwrite sample length
-			ADC0.SAMPCTRL = 40; // 43us/conversion
+			ADC0.SAMPCTRL = 40; // 35us/conversion
 			ADC0_ChannelSelect(g_measureCh); // After PGA
 			//ADC0_ChannelSelect(ADC0_CHANNEL_AIN3); // PGA_IN
 			//ADC0_ChannelSelect(ADC0_CHANNEL_AIN2); // OP0OUT
@@ -412,6 +415,7 @@ uint16_t ADC_GetVDD(uint8_t use_ac)
 
 // Get voltage between ch and AIN1 (VGND)
 // Call this only when interval adc is stopped.
+// Result voltage is Raw value
 int16_t ADC_GetDifferentialVoltage(adc_channel_t ch)
 {
 	uint8_t ctrla = ADC0.CTRLA;
@@ -421,6 +425,7 @@ int16_t ADC_GetDifferentialVoltage(adc_channel_t ch)
     ADC0.MUXPOS = ch;
     ADC0.MUXNEG = (ADC_MUXNEG_AIN1_gc);
     ADC0.COMMAND |= ADC_STCONV_bm;
+	_delay_ms(1);
     while (0U != (ADC0.COMMAND & ADC_STCONV_bm));
 	int16_t ret = (int16_t)ADC0.RES;
 
@@ -780,8 +785,13 @@ uint16_t DDS2_GetNextValue()
 void TCA0_Callback() 
 {
 	//LED1_Toggle();
-	LCD_RS_SetDigitalOutput();
-	LCD_RS_Toggle();
+//	LCD_RS_SetDigitalOutput();
+//	LCD_RS_Toggle();
+//	
+//	LCD_CS_SetDigitalOutput();
+//	LCD_CS_Toggle();
+	
+	SPI1_ByteWrite(0x55);
 }
 // TCB0 Callback
 
@@ -895,7 +905,7 @@ uint8_t MeasureDCOffset(struct sMeasureParam* pParam)
 	// short input
 	SEL_CAL_SetHigh();
 	_delay_ms(100);
-	pParam->dcOffset = ADC_GetDifferentialVoltage(ADC0_CHANNEL_AIN16);
+	pParam->dcOffset = ADC_GetDifferentialVoltage(ADC0_CHANNEL_AIN17);
 	
 	SEL_CAL_SetLow();
 	
@@ -908,8 +918,30 @@ uint8_t MeasureDCVoltage(struct sResultData* pResult, struct sMeasureParam* pPar
 	// Update pParam->vdd and pResult->dcVoltage
 	pParam->vdd = ADC_GetVDD(1) * 0.001; // 1: use AC0
 	
-	pResult->dcVoltage = 0;
+	// Acquire
+	int16_t raw = ADC_GetDifferentialVoltage(ADC0_CHANNEL_AIN17) - pParam->dcOffset; // -2048 - +2047
 	
+	pResult->dcVoltage = pParam->vdd * raw / 2048; // float
+	
+	// Range?
+	if(pParam->dcRange == 0) // Range: 1/1
+	{
+		if((raw < -2040) || (raw > +2040))
+		{
+			SEL_RANGE_SetHigh();
+			pParam->dcRange = 1;
+		}
+	}
+	else // Range: 1/11
+	{
+		if((raw < -2040/12) || (raw > +2040/12))
+		{
+			SEL_RANGE_SetLow();
+			pParam->dcRange = 0;
+		}
+		pResult->dcVoltage *= EXT_DIV;
+	}
+
 	return 0;
 }
 int main(void)
@@ -962,6 +994,10 @@ int main(void)
 
 	// Set TCB0 as most prior interrupt
 	CPUINT.LVL1VEC = 14; // See DS P.70
+	
+	// When SPI peripheral is used, MCU can't control LCD_RS pin which is assigned to MISO, 
+	// so we can't use SPI peripheral for this MCU and send SPI by GPIO.
+	//SPI1_Open(0);
 
 	ENABLE_INTERRUPTS();
 	
@@ -1040,7 +1076,7 @@ int main(void)
 			uint8_t nextGain = ADC_GetNextGainCh(); // 0-2
 			
 			// Measure other voltages
-			uint16_t temp = ADC_GetTemperature();
+			//uint16_t temp = ADC_GetTemperature();
 			//printf("Temp = %d.%d degC\n", temp/10, temp%10);
 			//printf("VDD(0) = %d mV\n", ADC_GetVDD(0));
 			//printf("VDD(1) = %d mV\n", ADC_GetVDD(1));
@@ -1062,6 +1098,7 @@ int main(void)
 			
 			// Update PGA gain for next conv
 			ADC_SetPGAGain(nextGain);
+			
 			
 			_delay_ms(500);
 			

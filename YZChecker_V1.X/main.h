@@ -1,6 +1,6 @@
 #pragma once
 
-#define APPL_MSG "YZChecker V1.0 [26/05/31] / Y-Logic\n"
+#define APPL_MSG "YZChecker V1.0 [26/06/07] / Y-Logic\n"
 
 #define ADC_MODE_DEBUG 0
 // ADC_DEBUG_MODE0
@@ -26,7 +26,10 @@
 #define ADC_RESOLUTION 4096
 
 // Gain on external opamp --> Use g_extAmpGain value
-#define EXT_GAIN -15.667 
+#define EXT_GAIN (-15.667)
+
+// External divider ratio
+#define EXT_DIV (11.0)
 
 // Auto range function
 #define ADC_OVF_0 128
