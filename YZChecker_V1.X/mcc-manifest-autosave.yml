@@ -2,7 +2,7 @@
 
 manifest_file_version: 1.0.0
 project: YZChecker_V1
-creation_date: 2026-06-07T02:32:45.798+09:00[Asia/Tokyo]
+creation_date: 2026-06-07T12:08:15.001+09:00[Asia/Tokyo]
 operating_system: Windows 10
 mcc_mode: IDE
 mcc_mode_version: v6.25
@@ -32,7 +32,6 @@ modules:
 - {name: '@mchp-mcc/scf-avr8-opamp-v1', type: MELODY, version: 1.0.8}
 - {name: '@mchp-mcc/scf-avr8-rtc-v1', type: MELODY, version: 4.2.5}
 - {name: '@mchp-mcc/scf-avr8-slpctrl-v1', type: MELODY, version: 3.0.6}
-- {name: '@mchp-mcc/scf-avr8-spi-v1', type: MELODY, version: 5.1.0}
 - {name: '@mchp-mcc/scf-avr8-tca-v1', type: MELODY, version: 7.0.0}
 - {name: '@mchp-mcc/scf-avr8-tcb-v1', type: MELODY, version: 6.0.0}
 - {name: '@mchp-mcc/scf-avr8-usart-v1', type: MELODY, version: 10.3.1}

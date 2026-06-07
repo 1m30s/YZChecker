@@ -57,63 +57,6 @@
 #define IO_PD4_EnableInterruptForLowLevelSensing() do { PORTD.PIN4CTRL = (PORTD.PIN4CTRL & ~PORT_ISC_gm) | 0x5 ; } while(0)
 #define PD4_SetInterruptHandler IO_PD4_SetInterruptHandler
 
-//get/set LCD_RS aliases
-#define LCD_RS_SetHigh() do { PORTC_OUTSET = 0x2; } while(0)
-#define LCD_RS_SetLow() do { PORTC_OUTCLR = 0x2; } while(0)
-#define LCD_RS_Toggle() do { PORTC_OUTTGL = 0x2; } while(0)
-#define LCD_RS_GetValue() (VPORTC.IN & (0x1 << 1))
-#define LCD_RS_SetDigitalInput() do { PORTC_DIRCLR = 0x2; } while(0)
-#define LCD_RS_SetDigitalOutput() do { PORTC_DIRSET = 0x2; } while(0)
-#define LCD_RS_SetPullUp() do { PORTC_PIN1CTRL  |= PORT_PULLUPEN_bm; } while(0)
-#define LCD_RS_ResetPullUp() do { PORTC_PIN1CTRL  &= ~PORT_PULLUPEN_bm; } while(0)
-#define LCD_RS_SetInverted() do { PORTC_PIN1CTRL  |= PORT_INVEN_bm; } while(0)
-#define LCD_RS_ResetInverted() do { PORTC_PIN1CTRL  &= ~PORT_INVEN_bm; } while(0)
-#define LCD_RS_DisableInterruptOnChange() do { PORTC.PIN1CTRL = (PORTC.PIN1CTRL & ~PORT_ISC_gm) | 0x0 ; } while(0)
-#define LCD_RS_EnableInterruptForBothEdges() do { PORTC.PIN1CTRL = (PORTC.PIN1CTRL & ~PORT_ISC_gm) | 0x1 ; } while(0)
-#define LCD_RS_EnableInterruptForRisingEdge() do { PORTC.PIN1CTRL = (PORTC.PIN1CTRL & ~PORT_ISC_gm) | 0x2 ; } while(0)
-#define LCD_RS_EnableInterruptForFallingEdge() do { PORTC.PIN1CTRL = (PORTC.PIN1CTRL & ~PORT_ISC_gm) | 0x3 ; } while(0)
-#define LCD_RS_DisableDigitalInputBuffer() do { PORTC.PIN1CTRL = (PORTC.PIN1CTRL & ~PORT_ISC_gm) | 0x4 ; } while(0)
-#define LCD_RS_EnableInterruptForLowLevelSensing() do { PORTC.PIN1CTRL = (PORTC.PIN1CTRL & ~PORT_ISC_gm) | 0x5 ; } while(0)
-#define PC1_SetInterruptHandler LCD_RS_SetInterruptHandler
-
-//get/set LCD_DO aliases
-#define LCD_DO_SetHigh() do { PORTC_OUTSET = 0x1; } while(0)
-#define LCD_DO_SetLow() do { PORTC_OUTCLR = 0x1; } while(0)
-#define LCD_DO_Toggle() do { PORTC_OUTTGL = 0x1; } while(0)
-#define LCD_DO_GetValue() (VPORTC.IN & (0x1 << 0))
-#define LCD_DO_SetDigitalInput() do { PORTC_DIRCLR = 0x1; } while(0)
-#define LCD_DO_SetDigitalOutput() do { PORTC_DIRSET = 0x1; } while(0)
-#define LCD_DO_SetPullUp() do { PORTC_PIN0CTRL  |= PORT_PULLUPEN_bm; } while(0)
-#define LCD_DO_ResetPullUp() do { PORTC_PIN0CTRL  &= ~PORT_PULLUPEN_bm; } while(0)
-#define LCD_DO_SetInverted() do { PORTC_PIN0CTRL  |= PORT_INVEN_bm; } while(0)
-#define LCD_DO_ResetInverted() do { PORTC_PIN0CTRL  &= ~PORT_INVEN_bm; } while(0)
-#define LCD_DO_DisableInterruptOnChange() do { PORTC.PIN0CTRL = (PORTC.PIN0CTRL & ~PORT_ISC_gm) | 0x0 ; } while(0)
-#define LCD_DO_EnableInterruptForBothEdges() do { PORTC.PIN0CTRL = (PORTC.PIN0CTRL & ~PORT_ISC_gm) | 0x1 ; } while(0)
-#define LCD_DO_EnableInterruptForRisingEdge() do { PORTC.PIN0CTRL = (PORTC.PIN0CTRL & ~PORT_ISC_gm) | 0x2 ; } while(0)
-#define LCD_DO_EnableInterruptForFallingEdge() do { PORTC.PIN0CTRL = (PORTC.PIN0CTRL & ~PORT_ISC_gm) | 0x3 ; } while(0)
-#define LCD_DO_DisableDigitalInputBuffer() do { PORTC.PIN0CTRL = (PORTC.PIN0CTRL & ~PORT_ISC_gm) | 0x4 ; } while(0)
-#define LCD_DO_EnableInterruptForLowLevelSensing() do { PORTC.PIN0CTRL = (PORTC.PIN0CTRL & ~PORT_ISC_gm) | 0x5 ; } while(0)
-#define PC0_SetInterruptHandler LCD_DO_SetInterruptHandler
-
-//get/set LCD_SCK aliases
-#define LCD_SCK_SetHigh() do { PORTC_OUTSET = 0x4; } while(0)
-#define LCD_SCK_SetLow() do { PORTC_OUTCLR = 0x4; } while(0)
-#define LCD_SCK_Toggle() do { PORTC_OUTTGL = 0x4; } while(0)
-#define LCD_SCK_GetValue() (VPORTC.IN & (0x1 << 2))
-#define LCD_SCK_SetDigitalInput() do { PORTC_DIRCLR = 0x4; } while(0)
-#define LCD_SCK_SetDigitalOutput() do { PORTC_DIRSET = 0x4; } while(0)
-#define LCD_SCK_SetPullUp() do { PORTC_PIN2CTRL  |= PORT_PULLUPEN_bm; } while(0)
-#define LCD_SCK_ResetPullUp() do { PORTC_PIN2CTRL  &= ~PORT_PULLUPEN_bm; } while(0)
-#define LCD_SCK_SetInverted() do { PORTC_PIN2CTRL  |= PORT_INVEN_bm; } while(0)
-#define LCD_SCK_ResetInverted() do { PORTC_PIN2CTRL  &= ~PORT_INVEN_bm; } while(0)
-#define LCD_SCK_DisableInterruptOnChange() do { PORTC.PIN2CTRL = (PORTC.PIN2CTRL & ~PORT_ISC_gm) | 0x0 ; } while(0)
-#define LCD_SCK_EnableInterruptForBothEdges() do { PORTC.PIN2CTRL = (PORTC.PIN2CTRL & ~PORT_ISC_gm) | 0x1 ; } while(0)
-#define LCD_SCK_EnableInterruptForRisingEdge() do { PORTC.PIN2CTRL = (PORTC.PIN2CTRL & ~PORT_ISC_gm) | 0x2 ; } while(0)
-#define LCD_SCK_EnableInterruptForFallingEdge() do { PORTC.PIN2CTRL = (PORTC.PIN2CTRL & ~PORT_ISC_gm) | 0x3 ; } while(0)
-#define LCD_SCK_DisableDigitalInputBuffer() do { PORTC.PIN2CTRL = (PORTC.PIN2CTRL & ~PORT_ISC_gm) | 0x4 ; } while(0)
-#define LCD_SCK_EnableInterruptForLowLevelSensing() do { PORTC.PIN2CTRL = (PORTC.PIN2CTRL & ~PORT_ISC_gm) | 0x5 ; } while(0)
-#define PC2_SetInterruptHandler LCD_SCK_SetInterruptHandler
-
 //get/set IO_PA6 aliases
 #define IO_PA6_SetHigh() do { PORTA_OUTSET = 0x40; } while(0)
 #define IO_PA6_SetLow() do { PORTA_OUTCLR = 0x40; } while(0)
@@ -437,6 +380,63 @@
 #define SEL_RANGE_EnableInterruptForLowLevelSensing() do { PORTA.PIN5CTRL = (PORTA.PIN5CTRL & ~PORT_ISC_gm) | 0x5 ; } while(0)
 #define PA5_SetInterruptHandler SEL_RANGE_SetInterruptHandler
 
+//get/set LCD_DO aliases
+#define LCD_DO_SetHigh() do { PORTC_OUTSET = 0x1; } while(0)
+#define LCD_DO_SetLow() do { PORTC_OUTCLR = 0x1; } while(0)
+#define LCD_DO_Toggle() do { PORTC_OUTTGL = 0x1; } while(0)
+#define LCD_DO_GetValue() (VPORTC.IN & (0x1 << 0))
+#define LCD_DO_SetDigitalInput() do { PORTC_DIRCLR = 0x1; } while(0)
+#define LCD_DO_SetDigitalOutput() do { PORTC_DIRSET = 0x1; } while(0)
+#define LCD_DO_SetPullUp() do { PORTC_PIN0CTRL  |= PORT_PULLUPEN_bm; } while(0)
+#define LCD_DO_ResetPullUp() do { PORTC_PIN0CTRL  &= ~PORT_PULLUPEN_bm; } while(0)
+#define LCD_DO_SetInverted() do { PORTC_PIN0CTRL  |= PORT_INVEN_bm; } while(0)
+#define LCD_DO_ResetInverted() do { PORTC_PIN0CTRL  &= ~PORT_INVEN_bm; } while(0)
+#define LCD_DO_DisableInterruptOnChange() do { PORTC.PIN0CTRL = (PORTC.PIN0CTRL & ~PORT_ISC_gm) | 0x0 ; } while(0)
+#define LCD_DO_EnableInterruptForBothEdges() do { PORTC.PIN0CTRL = (PORTC.PIN0CTRL & ~PORT_ISC_gm) | 0x1 ; } while(0)
+#define LCD_DO_EnableInterruptForRisingEdge() do { PORTC.PIN0CTRL = (PORTC.PIN0CTRL & ~PORT_ISC_gm) | 0x2 ; } while(0)
+#define LCD_DO_EnableInterruptForFallingEdge() do { PORTC.PIN0CTRL = (PORTC.PIN0CTRL & ~PORT_ISC_gm) | 0x3 ; } while(0)
+#define LCD_DO_DisableDigitalInputBuffer() do { PORTC.PIN0CTRL = (PORTC.PIN0CTRL & ~PORT_ISC_gm) | 0x4 ; } while(0)
+#define LCD_DO_EnableInterruptForLowLevelSensing() do { PORTC.PIN0CTRL = (PORTC.PIN0CTRL & ~PORT_ISC_gm) | 0x5 ; } while(0)
+#define PC0_SetInterruptHandler LCD_DO_SetInterruptHandler
+
+//get/set LCD_RS aliases
+#define LCD_RS_SetHigh() do { PORTC_OUTSET = 0x2; } while(0)
+#define LCD_RS_SetLow() do { PORTC_OUTCLR = 0x2; } while(0)
+#define LCD_RS_Toggle() do { PORTC_OUTTGL = 0x2; } while(0)
+#define LCD_RS_GetValue() (VPORTC.IN & (0x1 << 1))
+#define LCD_RS_SetDigitalInput() do { PORTC_DIRCLR = 0x2; } while(0)
+#define LCD_RS_SetDigitalOutput() do { PORTC_DIRSET = 0x2; } while(0)
+#define LCD_RS_SetPullUp() do { PORTC_PIN1CTRL  |= PORT_PULLUPEN_bm; } while(0)
+#define LCD_RS_ResetPullUp() do { PORTC_PIN1CTRL  &= ~PORT_PULLUPEN_bm; } while(0)
+#define LCD_RS_SetInverted() do { PORTC_PIN1CTRL  |= PORT_INVEN_bm; } while(0)
+#define LCD_RS_ResetInverted() do { PORTC_PIN1CTRL  &= ~PORT_INVEN_bm; } while(0)
+#define LCD_RS_DisableInterruptOnChange() do { PORTC.PIN1CTRL = (PORTC.PIN1CTRL & ~PORT_ISC_gm) | 0x0 ; } while(0)
+#define LCD_RS_EnableInterruptForBothEdges() do { PORTC.PIN1CTRL = (PORTC.PIN1CTRL & ~PORT_ISC_gm) | 0x1 ; } while(0)
+#define LCD_RS_EnableInterruptForRisingEdge() do { PORTC.PIN1CTRL = (PORTC.PIN1CTRL & ~PORT_ISC_gm) | 0x2 ; } while(0)
+#define LCD_RS_EnableInterruptForFallingEdge() do { PORTC.PIN1CTRL = (PORTC.PIN1CTRL & ~PORT_ISC_gm) | 0x3 ; } while(0)
+#define LCD_RS_DisableDigitalInputBuffer() do { PORTC.PIN1CTRL = (PORTC.PIN1CTRL & ~PORT_ISC_gm) | 0x4 ; } while(0)
+#define LCD_RS_EnableInterruptForLowLevelSensing() do { PORTC.PIN1CTRL = (PORTC.PIN1CTRL & ~PORT_ISC_gm) | 0x5 ; } while(0)
+#define PC1_SetInterruptHandler LCD_RS_SetInterruptHandler
+
+//get/set LCD_SCK aliases
+#define LCD_SCK_SetHigh() do { PORTC_OUTSET = 0x4; } while(0)
+#define LCD_SCK_SetLow() do { PORTC_OUTCLR = 0x4; } while(0)
+#define LCD_SCK_Toggle() do { PORTC_OUTTGL = 0x4; } while(0)
+#define LCD_SCK_GetValue() (VPORTC.IN & (0x1 << 2))
+#define LCD_SCK_SetDigitalInput() do { PORTC_DIRCLR = 0x4; } while(0)
+#define LCD_SCK_SetDigitalOutput() do { PORTC_DIRSET = 0x4; } while(0)
+#define LCD_SCK_SetPullUp() do { PORTC_PIN2CTRL  |= PORT_PULLUPEN_bm; } while(0)
+#define LCD_SCK_ResetPullUp() do { PORTC_PIN2CTRL  &= ~PORT_PULLUPEN_bm; } while(0)
+#define LCD_SCK_SetInverted() do { PORTC_PIN2CTRL  |= PORT_INVEN_bm; } while(0)
+#define LCD_SCK_ResetInverted() do { PORTC_PIN2CTRL  &= ~PORT_INVEN_bm; } while(0)
+#define LCD_SCK_DisableInterruptOnChange() do { PORTC.PIN2CTRL = (PORTC.PIN2CTRL & ~PORT_ISC_gm) | 0x0 ; } while(0)
+#define LCD_SCK_EnableInterruptForBothEdges() do { PORTC.PIN2CTRL = (PORTC.PIN2CTRL & ~PORT_ISC_gm) | 0x1 ; } while(0)
+#define LCD_SCK_EnableInterruptForRisingEdge() do { PORTC.PIN2CTRL = (PORTC.PIN2CTRL & ~PORT_ISC_gm) | 0x2 ; } while(0)
+#define LCD_SCK_EnableInterruptForFallingEdge() do { PORTC.PIN2CTRL = (PORTC.PIN2CTRL & ~PORT_ISC_gm) | 0x3 ; } while(0)
+#define LCD_SCK_DisableDigitalInputBuffer() do { PORTC.PIN2CTRL = (PORTC.PIN2CTRL & ~PORT_ISC_gm) | 0x4 ; } while(0)
+#define LCD_SCK_EnableInterruptForLowLevelSensing() do { PORTC.PIN2CTRL = (PORTC.PIN2CTRL & ~PORT_ISC_gm) | 0x5 ; } while(0)
+#define PC2_SetInterruptHandler LCD_SCK_SetInterruptHandler
+
 //get/set LCD_CS aliases
 #define LCD_CS_SetHigh() do { PORTC_OUTSET = 0x8; } while(0)
 #define LCD_CS_SetLow() do { PORTC_OUTCLR = 0x8; } while(0)
@@ -484,69 +484,6 @@ void IO_PD4_DefaultInterruptHandler(void);
  * @return none
  */
 void IO_PD4_SetInterruptHandler(void (* interruptHandler)(void)) ; 
-
-/**
- * @ingroup  pinsdriver
- * @brief Default Interrupt Handler for LCD_RS pin. 
- *        This is a predefined interrupt handler to be used together with the LCD_RS_SetInterruptHandler() method.
- *        This handler is called every time the LCD_RS ISR is executed. 
- * @pre PIN_MANAGER_Initialize() has been called at least once
- * @param none
- * @return none
- */
-void LCD_RS_DefaultInterruptHandler(void);
-
-/**
- * @ingroup  pinsdriver
- * @brief Interrupt Handler Setter for LCD_RS pin input-sense-config functionality.
- *        Allows selecting an interrupt handler for LCD_RS at application runtime
- * @pre PIN_MANAGER_Initialize() has been called at least once
- * @param InterruptHandler function pointer.
- * @return none
- */
-void LCD_RS_SetInterruptHandler(void (* interruptHandler)(void)) ; 
-
-/**
- * @ingroup  pinsdriver
- * @brief Default Interrupt Handler for LCD_DO pin. 
- *        This is a predefined interrupt handler to be used together with the LCD_DO_SetInterruptHandler() method.
- *        This handler is called every time the LCD_DO ISR is executed. 
- * @pre PIN_MANAGER_Initialize() has been called at least once
- * @param none
- * @return none
- */
-void LCD_DO_DefaultInterruptHandler(void);
-
-/**
- * @ingroup  pinsdriver
- * @brief Interrupt Handler Setter for LCD_DO pin input-sense-config functionality.
- *        Allows selecting an interrupt handler for LCD_DO at application runtime
- * @pre PIN_MANAGER_Initialize() has been called at least once
- * @param InterruptHandler function pointer.
- * @return none
- */
-void LCD_DO_SetInterruptHandler(void (* interruptHandler)(void)) ; 
-
-/**
- * @ingroup  pinsdriver
- * @brief Default Interrupt Handler for LCD_SCK pin. 
- *        This is a predefined interrupt handler to be used together with the LCD_SCK_SetInterruptHandler() method.
- *        This handler is called every time the LCD_SCK ISR is executed. 
- * @pre PIN_MANAGER_Initialize() has been called at least once
- * @param none
- * @return none
- */
-void LCD_SCK_DefaultInterruptHandler(void);
-
-/**
- * @ingroup  pinsdriver
- * @brief Interrupt Handler Setter for LCD_SCK pin input-sense-config functionality.
- *        Allows selecting an interrupt handler for LCD_SCK at application runtime
- * @pre PIN_MANAGER_Initialize() has been called at least once
- * @param InterruptHandler function pointer.
- * @return none
- */
-void LCD_SCK_SetInterruptHandler(void (* interruptHandler)(void)) ; 
 
 /**
  * @ingroup  pinsdriver
@@ -904,6 +841,69 @@ void SEL_RANGE_DefaultInterruptHandler(void);
  * @return none
  */
 void SEL_RANGE_SetInterruptHandler(void (* interruptHandler)(void)) ; 
+
+/**
+ * @ingroup  pinsdriver
+ * @brief Default Interrupt Handler for LCD_DO pin. 
+ *        This is a predefined interrupt handler to be used together with the LCD_DO_SetInterruptHandler() method.
+ *        This handler is called every time the LCD_DO ISR is executed. 
+ * @pre PIN_MANAGER_Initialize() has been called at least once
+ * @param none
+ * @return none
+ */
+void LCD_DO_DefaultInterruptHandler(void);
+
+/**
+ * @ingroup  pinsdriver
+ * @brief Interrupt Handler Setter for LCD_DO pin input-sense-config functionality.
+ *        Allows selecting an interrupt handler for LCD_DO at application runtime
+ * @pre PIN_MANAGER_Initialize() has been called at least once
+ * @param InterruptHandler function pointer.
+ * @return none
+ */
+void LCD_DO_SetInterruptHandler(void (* interruptHandler)(void)) ; 
+
+/**
+ * @ingroup  pinsdriver
+ * @brief Default Interrupt Handler for LCD_RS pin. 
+ *        This is a predefined interrupt handler to be used together with the LCD_RS_SetInterruptHandler() method.
+ *        This handler is called every time the LCD_RS ISR is executed. 
+ * @pre PIN_MANAGER_Initialize() has been called at least once
+ * @param none
+ * @return none
+ */
+void LCD_RS_DefaultInterruptHandler(void);
+
+/**
+ * @ingroup  pinsdriver
+ * @brief Interrupt Handler Setter for LCD_RS pin input-sense-config functionality.
+ *        Allows selecting an interrupt handler for LCD_RS at application runtime
+ * @pre PIN_MANAGER_Initialize() has been called at least once
+ * @param InterruptHandler function pointer.
+ * @return none
+ */
+void LCD_RS_SetInterruptHandler(void (* interruptHandler)(void)) ; 
+
+/**
+ * @ingroup  pinsdriver
+ * @brief Default Interrupt Handler for LCD_SCK pin. 
+ *        This is a predefined interrupt handler to be used together with the LCD_SCK_SetInterruptHandler() method.
+ *        This handler is called every time the LCD_SCK ISR is executed. 
+ * @pre PIN_MANAGER_Initialize() has been called at least once
+ * @param none
+ * @return none
+ */
+void LCD_SCK_DefaultInterruptHandler(void);
+
+/**
+ * @ingroup  pinsdriver
+ * @brief Interrupt Handler Setter for LCD_SCK pin input-sense-config functionality.
+ *        Allows selecting an interrupt handler for LCD_SCK at application runtime
+ * @pre PIN_MANAGER_Initialize() has been called at least once
+ * @param InterruptHandler function pointer.
+ * @return none
+ */
+void LCD_SCK_SetInterruptHandler(void (* interruptHandler)(void)) ; 
 
 /**
  * @ingroup  pinsdriver

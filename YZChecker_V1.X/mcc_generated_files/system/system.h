@@ -55,7 +55,6 @@ extern "C" {
 #include "../system/interrupt.h"
 #include "../system/clock.h"
 #include "../adc/adc0.h"
-#include "../spi/spi1.h"
 #include "../timer/tca0.h"
 #include "../timer/tcb0.h"
 #include "../timer/tcb2.h"

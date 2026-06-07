@@ -41,7 +41,6 @@ void SYSTEM_Initialize(void)
     CLOCK_Initialize();
     PIN_MANAGER_Initialize();
     ADC0_Initialize();
-    SPI1_Initialize();
     TCA0_Initialize();
     TCB0_Initialize();
     TCB2_Initialize();

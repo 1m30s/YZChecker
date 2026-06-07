@@ -2,6 +2,7 @@
 // (c) 2022 H.Yamada
 
 #include <avr/io.h>
+#include <avr/delay.h>
 #include "../mcc_generated_files/system/system.h"
 
 // AQM1248: Graphic lcd with 65x132 driver ST7565R

@@ -35,9 +35,6 @@
 #include "../pins.h"
 
 static void (*IO_PD4_InterruptHandler)(void);
-static void (*LCD_RS_InterruptHandler)(void);
-static void (*LCD_DO_InterruptHandler)(void);
-static void (*LCD_SCK_InterruptHandler)(void);
 static void (*IO_PA6_InterruptHandler)(void);
 static void (*IO_PD3_InterruptHandler)(void);
 static void (*IO_PD2_InterruptHandler)(void);
@@ -55,6 +52,9 @@ static void (*POW_SW_InterruptHandler)(void);
 static void (*ALT_SW_InterruptHandler)(void);
 static void (*SEL_CAL_InterruptHandler)(void);
 static void (*SEL_RANGE_InterruptHandler)(void);
+static void (*LCD_DO_InterruptHandler)(void);
+static void (*LCD_RS_InterruptHandler)(void);
+static void (*LCD_SCK_InterruptHandler)(void);
 static void (*LCD_CS_InterruptHandler)(void);
 
 void PIN_MANAGER_Initialize()
@@ -68,7 +68,7 @@ void PIN_MANAGER_Initialize()
 
   /* DIR Registers Initialization */
     PORTA.DIR = 0xF1;
-    PORTC.DIR = 0xD;
+    PORTC.DIR = 0xF;
     PORTD.DIR = 0x40;
     PORTF.DIR = 0x0;
 
@@ -120,9 +120,6 @@ void PIN_MANAGER_Initialize()
 
   // register default ISC callback functions at runtime; use these methods to register a custom function
     IO_PD4_SetInterruptHandler(IO_PD4_DefaultInterruptHandler);
-    LCD_RS_SetInterruptHandler(LCD_RS_DefaultInterruptHandler);
-    LCD_DO_SetInterruptHandler(LCD_DO_DefaultInterruptHandler);
-    LCD_SCK_SetInterruptHandler(LCD_SCK_DefaultInterruptHandler);
     IO_PA6_SetInterruptHandler(IO_PA6_DefaultInterruptHandler);
     IO_PD3_SetInterruptHandler(IO_PD3_DefaultInterruptHandler);
     IO_PD2_SetInterruptHandler(IO_PD2_DefaultInterruptHandler);
@@ -140,6 +137,9 @@ void PIN_MANAGER_Initialize()
     ALT_SW_SetInterruptHandler(ALT_SW_DefaultInterruptHandler);
     SEL_CAL_SetInterruptHandler(SEL_CAL_DefaultInterruptHandler);
     SEL_RANGE_SetInterruptHandler(SEL_RANGE_DefaultInterruptHandler);
+    LCD_DO_SetInterruptHandler(LCD_DO_DefaultInterruptHandler);
+    LCD_RS_SetInterruptHandler(LCD_RS_DefaultInterruptHandler);
+    LCD_SCK_SetInterruptHandler(LCD_SCK_DefaultInterruptHandler);
     LCD_CS_SetInterruptHandler(LCD_CS_DefaultInterruptHandler);
 }
 
@@ -155,45 +155,6 @@ void IO_PD4_DefaultInterruptHandler(void)
 {
     // add your IO_PD4 interrupt custom code
     // or set custom function using IO_PD4_SetInterruptHandler()
-}
-/**
-  Allows selecting an interrupt handler for LCD_RS at application runtime
-*/
-void LCD_RS_SetInterruptHandler(void (* interruptHandler)(void)) 
-{
-    LCD_RS_InterruptHandler = interruptHandler;
-}
-
-void LCD_RS_DefaultInterruptHandler(void)
-{
-    // add your LCD_RS interrupt custom code
-    // or set custom function using LCD_RS_SetInterruptHandler()
-}
-/**
-  Allows selecting an interrupt handler for LCD_DO at application runtime
-*/
-void LCD_DO_SetInterruptHandler(void (* interruptHandler)(void)) 
-{
-    LCD_DO_InterruptHandler = interruptHandler;
-}
-
-void LCD_DO_DefaultInterruptHandler(void)
-{
-    // add your LCD_DO interrupt custom code
-    // or set custom function using LCD_DO_SetInterruptHandler()
-}
-/**
-  Allows selecting an interrupt handler for LCD_SCK at application runtime
-*/
-void LCD_SCK_SetInterruptHandler(void (* interruptHandler)(void)) 
-{
-    LCD_SCK_InterruptHandler = interruptHandler;
-}
-
-void LCD_SCK_DefaultInterruptHandler(void)
-{
-    // add your LCD_SCK interrupt custom code
-    // or set custom function using LCD_SCK_SetInterruptHandler()
 }
 /**
   Allows selecting an interrupt handler for IO_PA6 at application runtime
@@ -417,6 +378,45 @@ void SEL_RANGE_DefaultInterruptHandler(void)
     // or set custom function using SEL_RANGE_SetInterruptHandler()
 }
 /**
+  Allows selecting an interrupt handler for LCD_DO at application runtime
+*/
+void LCD_DO_SetInterruptHandler(void (* interruptHandler)(void)) 
+{
+    LCD_DO_InterruptHandler = interruptHandler;
+}
+
+void LCD_DO_DefaultInterruptHandler(void)
+{
+    // add your LCD_DO interrupt custom code
+    // or set custom function using LCD_DO_SetInterruptHandler()
+}
+/**
+  Allows selecting an interrupt handler for LCD_RS at application runtime
+*/
+void LCD_RS_SetInterruptHandler(void (* interruptHandler)(void)) 
+{
+    LCD_RS_InterruptHandler = interruptHandler;
+}
+
+void LCD_RS_DefaultInterruptHandler(void)
+{
+    // add your LCD_RS interrupt custom code
+    // or set custom function using LCD_RS_SetInterruptHandler()
+}
+/**
+  Allows selecting an interrupt handler for LCD_SCK at application runtime
+*/
+void LCD_SCK_SetInterruptHandler(void (* interruptHandler)(void)) 
+{
+    LCD_SCK_InterruptHandler = interruptHandler;
+}
+
+void LCD_SCK_DefaultInterruptHandler(void)
+{
+    // add your LCD_SCK interrupt custom code
+    // or set custom function using LCD_SCK_SetInterruptHandler()
+}
+/**
   Allows selecting an interrupt handler for LCD_CS at application runtime
 */
 void LCD_CS_SetInterruptHandler(void (* interruptHandler)(void)) 
@@ -471,13 +471,13 @@ ISR(PORTA_PORT_vect)
 ISR(PORTC_PORT_vect)
 { 
     // Call the interrupt handler for the callback registered at runtime
-    if(VPORTC.INTFLAGS & PORT_INT1_bm)
-    {
-       LCD_RS_InterruptHandler(); 
-    }
     if(VPORTC.INTFLAGS & PORT_INT0_bm)
     {
        LCD_DO_InterruptHandler(); 
+    }
+    if(VPORTC.INTFLAGS & PORT_INT1_bm)
+    {
+       LCD_RS_InterruptHandler(); 
     }
     if(VPORTC.INTFLAGS & PORT_INT2_bm)
     {

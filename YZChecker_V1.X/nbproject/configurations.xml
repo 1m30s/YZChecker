@@ -27,11 +27,6 @@
         <logicalFolder name="opamp" displayName="opamp" projectFiles="true">
           <itemPath>mcc_generated_files/opamp/opamp.h</itemPath>
         </logicalFolder>
-        <logicalFolder name="spi" displayName="spi" projectFiles="true">
-          <itemPath>mcc_generated_files/spi/spi_interface.h</itemPath>
-          <itemPath>mcc_generated_files/spi/spi_polling_types.h</itemPath>
-          <itemPath>mcc_generated_files/spi/spi1.h</itemPath>
-        </logicalFolder>
         <logicalFolder name="system" displayName="system" projectFiles="true">
           <logicalFolder name="utils" displayName="utils" projectFiles="true">
             <logicalFolder name="assembler" displayName="assembler" projectFiles="true">
@@ -123,11 +118,6 @@
             <itemPath>mcc_generated_files/opamp/src/opamp.c</itemPath>
           </logicalFolder>
         </logicalFolder>
-        <logicalFolder name="spi" displayName="spi" projectFiles="true">
-          <logicalFolder name="src" displayName="src" projectFiles="true">
-            <itemPath>mcc_generated_files/spi/src/spi1.c</itemPath>
-          </logicalFolder>
-        </logicalFolder>
         <logicalFolder name="system" displayName="system" projectFiles="true">
           <logicalFolder name="src" displayName="src" projectFiles="true">
             <itemPath>mcc_generated_files/system/src/interrupt.c</itemPath>
@@ -162,6 +152,8 @@
       <itemPath>sin_table_2.c</itemPath>
       <itemPath>dds.c</itemPath>
       <itemPath>main.h</itemPath>
+      <itemPath>YSwitchProc.c</itemPath>
+      <itemPath>YSwitchProc.h</itemPath>
     </logicalFolder>
   </logicalFolder>
   <sourceRootList>

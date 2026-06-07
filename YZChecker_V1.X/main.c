@@ -44,6 +44,7 @@
 #include "main.h"
 
 #include "AQM1248/AQM1248_Driver.h"
+#include "YSwitchProc.h"
 
 struct sEEPData{
 	uint8_t d[16];
@@ -418,6 +419,8 @@ uint16_t ADC_GetVDD(uint8_t use_ac)
 // Result voltage is Raw value
 int16_t ADC_GetDifferentialVoltage(adc_channel_t ch)
 {
+#if (USE_DIFF_ADC)
+	// Differential mode (resolution is 4 times larger from single end mode)
 	uint8_t ctrla = ADC0.CTRLA;
 	// Set to differential mode
 	ADC0.CTRLA = 0x21;
@@ -435,7 +438,13 @@ int16_t ADC_GetDifferentialVoltage(adc_channel_t ch)
     ADC0.MUXPOS = (ADC_MUXPOS_AIN3_gc);              /* MUXPOS (AIN3) */
     ADC0.MUXNEG = (ADC_MUXNEG_GND_gc);               /* MUXNEG (GND) */
 	
-	return ret;
+	return ret * 2;
+#else
+	// Pseudo-differential mode
+	int16_t neg = ADC0_ChannelSelectAndConvert(ADC_MUXNEG_AIN1_gc);
+	int16_t pos = ADC0_ChannelSelectAndConvert(ch);
+	return pos - neg;
+#endif
 }
 
 
@@ -706,7 +715,7 @@ uint8_t DSP_CalculateImpedance(struct sResultData* pResult, const struct sMeasur
 
 uint8_t DSP_PrintResult(const struct sResultData* pResult)
 {
-//	printf("DC Voltage = %dmV\n", pResult->dcVoltage);
+	printf("DC Voltage = %dmV\n", (int)pResult->dcVoltage);
 	printf("Gain=x%d, Ref IQ = %d%+di/ Meas IQ (After ACD) = %d%+di\n", 
 		ADC_GetPGAGain(),
 		(int)pResult->refI, (int)pResult->refQ, (int)(pResult->measI * EXT_GAIN), (int)(pResult->measQ * EXT_GAIN));
@@ -779,11 +788,14 @@ uint16_t DDS2_GetNextValue()
 /////////////////////////////////////////////////////////
 // Callback
 /////////////////////////////////////////////////////////
+volatile uint8_t g_swState;
 
 // TCA0 Callback
-
 void TCA0_Callback() 
 {
+	// Chceck switch
+	uint8_t sw = (ALT_SW_GetValue() ? 0x0: 0x2) | (POW_SW_GetValue()? 0x0: 0x1);
+	GetSwitchState(sw, (uint8_t*)&g_swState);
 	//LED1_Toggle();
 //	LCD_RS_SetDigitalOutput();
 //	LCD_RS_Toggle();
@@ -791,7 +803,6 @@ void TCA0_Callback()
 //	LCD_CS_SetDigitalOutput();
 //	LCD_CS_Toggle();
 	
-	SPI1_ByteWrite(0x55);
 }
 // TCB0 Callback
 
@@ -916,12 +927,14 @@ uint8_t MeasureDCOffset(struct sMeasureParam* pParam)
 uint8_t MeasureDCVoltage(struct sResultData* pResult, struct sMeasureParam* pParam)
 {
 	// Update pParam->vdd and pResult->dcVoltage
-	pParam->vdd = ADC_GetVDD(1) * 0.001; // 1: use AC0
+	pParam->vdd = ADC_GetVDD(1); // [mV], 1: use AC0
 	
 	// Acquire
 	int16_t raw = ADC_GetDifferentialVoltage(ADC0_CHANNEL_AIN17) - pParam->dcOffset; // -2048 - +2047
 	
-	pResult->dcVoltage = pParam->vdd * raw / 2048; // float
+	pResult->dcVoltage = pParam->vdd * raw / 2048.0; // float
+	
+	if(DEBUG_PRINT) printf("VDD = %d mV, RAW = %d\n", (int)pParam->vdd, raw);
 	
 	// Range?
 	if(pParam->dcRange == 0) // Range: 1/1
@@ -991,6 +1004,14 @@ int main(void)
 	RTC_SetOVFIsrCallback(RTC_Callback);
 	RTC_Start();
 	RTC_WriteCounter(0); // Clear RTC
+	
+	// LCD
+	AQM1248_Init();
+	AQM1248_Clear();
+	AQM1248_DrawText("This is a test.", 0, 0);
+	AQM1248_DrawText("Line 2.", 0, 1);
+	AQM1248_ShowNumber(123, 3, 0, 2, 1); 
+	
 
 	// Set TCB0 as most prior interrupt
 	CPUINT.LVL1VEC = 14; // See DS P.70
@@ -1092,13 +1113,40 @@ int main(void)
 			
 			DSP_CalculateImpedance(&res, &param);
 
-			// Print result
+			// Print result to uart
 			DSP_PrintResult(&res);
 			
 			
 			// Update PGA gain for next conv
 			ADC_SetPGAGain(nextGain);
 			
+			// Check switch
+			{
+				uint8_t swState = g_swState;
+				if(swState)
+				{
+					g_swState = 0;
+					if(DEBUG_PRINT) printf("RTC Value = d\n", RTC_ReadCounter() );
+					RTC_WriteCounter(0);
+					
+					if(swState == (SW_SW1 | SW_LONG))
+					{
+						// power off
+						VHOLD_SetLow();
+						VHOLD_ResetPullUp();
+					}
+					else if(swState == SW_SW1)
+					{
+					}
+					else if(swState == (SW_SW2 | SW_LONG))
+					{
+					}
+					else if(swState == SW_SW2)
+					{
+					}
+				
+				}
+			}
 			
 			_delay_ms(500);
 			

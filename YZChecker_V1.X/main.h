@@ -25,6 +25,8 @@
 
 #define ADC_RESOLUTION 4096
 
+#define USE_DIFF_ADC 0
+
 // Gain on external opamp --> Use g_extAmpGain value
 #define EXT_GAIN (-15.667)
 
