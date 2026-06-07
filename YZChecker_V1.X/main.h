@@ -1,6 +1,6 @@
 #pragma once
 
-#define APPL_MSG "YZChecker V1.0 [26/06/07] / Y-Logic\n"
+#define APPL_MSG "YZChecker V1.0 [26/06/07] / Y-Logic https://y-logic.com/ \n"
 
 #define ADC_MODE_DEBUG 0
 // ADC_DEBUG_MODE0

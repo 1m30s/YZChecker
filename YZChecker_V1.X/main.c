@@ -516,6 +516,9 @@ void DSP_LoadCalibrationValue(struct sMeasureParam* pStatus)
 		
 		pStatus->calDone = 0;
 	}
+	
+	// non-volatile parameters
+	pStatus->dcRange = 0;
 }
 void DSP_Calibrate(struct sMeasureParam* pStatus)
 {
@@ -794,7 +797,7 @@ volatile uint8_t g_swState;
 void TCA0_Callback() 
 {
 	// Chceck switch
-	uint8_t sw = (ALT_SW_GetValue() ? 0x0: 0x2) | (POW_SW_GetValue()? 0x0: 0x1);
+	uint8_t sw = (ALT_SW_GetValue() ? 0x2: 0x0) | (POW_SW_GetValue()? 0x1: 0x0);
 	GetSwitchState(sw, (uint8_t*)&g_swState);
 	//LED1_Toggle();
 //	LCD_RS_SetDigitalOutput();
@@ -930,16 +933,16 @@ uint8_t MeasureDCVoltage(struct sResultData* pResult, struct sMeasureParam* pPar
 	pParam->vdd = ADC_GetVDD(1); // [mV], 1: use AC0
 	
 	// Acquire
-	int16_t raw = ADC_GetDifferentialVoltage(ADC0_CHANNEL_AIN17) - pParam->dcOffset; // -2048 - +2047
+	int16_t raw = ADC_GetDifferentialVoltage(ADC0_CHANNEL_AIN17) - pParam->dcOffset; // -4096 (+VDD) - +4095 (-VDD)
 	
-	pResult->dcVoltage = pParam->vdd * raw / 2048.0; // float
+	pResult->dcVoltage = pParam->vdd * raw / 4096.0; // float
 	
-	if(DEBUG_PRINT) printf("VDD = %d mV, RAW = %d\n", (int)pParam->vdd, raw);
+	if(DEBUG_PRINT) printf("VDD = %d mV, RAW = %d, RANGE=%d\n", (int)pParam->vdd, raw, pParam->dcRange);
 	
 	// Range?
 	if(pParam->dcRange == 0) // Range: 1/1
 	{
-		if((raw < -2040) || (raw > +2040))
+		if((raw < -2000) || (raw > +2000))
 		{
 			SEL_RANGE_SetHigh();
 			pParam->dcRange = 1;
@@ -947,7 +950,7 @@ uint8_t MeasureDCVoltage(struct sResultData* pResult, struct sMeasureParam* pPar
 	}
 	else // Range: 1/11
 	{
-		if((raw < -2040/12) || (raw > +2040/12))
+		if((raw > -2000/12) && (raw < +2000/12))
 		{
 			SEL_RANGE_SetLow();
 			pParam->dcRange = 0;
@@ -957,6 +960,17 @@ uint8_t MeasureDCVoltage(struct sResultData* pResult, struct sMeasureParam* pPar
 
 	return 0;
 }
+// LCD
+void StartDisplay()
+{
+	AQM1248_Clear();
+	AQM1248_DrawText(APPL_MSG, 0, 0);
+	_delay_ms(200);
+}
+void UpdateLCD(const struct sResultData* pResult, const struct sMeasureParam* pParam)
+{
+}
+
 int main(void)
 {
 	uint16_t i;
@@ -1007,11 +1021,33 @@ int main(void)
 	
 	// LCD
 	AQM1248_Init();
-	AQM1248_Clear();
-	AQM1248_DrawText("This is a test.", 0, 0);
-	AQM1248_DrawText("Line 2.", 0, 1);
-	AQM1248_ShowNumber(123, 3, 0, 2, 1); 
+	AQM1248_SetContrast(0x18);
+
+	// Start Display
+	StartDisplay();
+	// wait for switch released
+	while(POW_SW_GetValue() == 0);
+	g_swState = 0;
 	
+	AQM1248_Clear();
+	// x range = 0-23
+	// y range = 0-5
+	//                0123456789012345678901234
+//	AQM1248_DrawText("0123456789012345678901234", 0, 0); 
+
+	AQM1248_DrawText("Freq = 100Hz   Mode = 0", 0, 0);
+	AQM1248_DrawText("V =", 0, 1);
+	// AQM1248_ShowNumber(uint16_t value, uint8_t digits, uint8_t x, uint8_t y, uint8_t dpPos)
+	AQM1248_ShowNumber( 123, 4, 5*0, 2, 2); // 1.23 
+	AQM1248_DrawText("V", 11, 4);
+	
+	AQM1248_ShowNumber(5678, 4, 5*13, 2, 3); // 567.8
+	AQM1248_DrawText("\x80", 24, 4); // ohm
+	AQM1248_DrawText("|Z| =", 12, 1);
+	
+	AQM1248_DrawText("Z = 123.4 + 567.8i [\x80""]", 0, 5); // (1)
+//	AQM1248_DrawText("Z = 123.4 [mS] + \x81""56.7 [\x82""]", 0, 5); // (2)
+//	AQM1248_DrawText("Y = 123.4 + 567.8i [mS] ", 0, 5); // (3)
 
 	// Set TCB0 as most prior interrupt
 	CPUINT.LVL1VEC = 14; // See DS P.70
@@ -1027,7 +1063,6 @@ int main(void)
 	DDS2_SetFrequency(2, &param); // 2: 100Hz
 	
 	PrintStatus();
-	_delay_ms(100);
 	
 	while (1) {
 		//sleep_cpu();
@@ -1126,13 +1161,12 @@ int main(void)
 				if(swState)
 				{
 					g_swState = 0;
-					if(DEBUG_PRINT) printf("RTC Value = d\n", RTC_ReadCounter() );
+					if(DEBUG_PRINT) printf("SW State = %X, RTC Value = %d\n", swState, RTC_ReadCounter() );
 					RTC_WriteCounter(0);
 					
 					if(swState == (SW_SW1 | SW_LONG))
 					{
 						// power off
-						VHOLD_SetLow();
 						VHOLD_ResetPullUp();
 					}
 					else if(swState == SW_SW1)
@@ -1147,6 +1181,7 @@ int main(void)
 				
 				}
 			}
+			UpdateLCD(&res, &param);
 			
 			_delay_ms(500);
 			

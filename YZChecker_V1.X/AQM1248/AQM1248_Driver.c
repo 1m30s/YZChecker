@@ -35,7 +35,9 @@ void AQM1248_WriteByte(uint8_t d)
 	{
 		if(d & 0x80) LCD_DO_SetHigh();
 		else LCD_DO_SetLow();
+		_delay_us(1);
 		LCD_SCK_SetHigh();
+		_delay_us(1);
 		LCD_SCK_SetLow();
 		
 		d = d << 1;
@@ -65,7 +67,7 @@ void AQM1248_WriteCommand(uint8_t cmd)
 
 void AQM1248_Init()
 {
-	AQM1248_WriteByte(0xFF); // Dummy
+	AQM1248_WriteCommand(0xFF); // Dummy
 	
 	AQM1248_WriteCommand(0xAE);
 	AQM1248_WriteCommand(0xA0);
@@ -98,9 +100,9 @@ void AQM1248_SetContrast(uint8_t newContrast)
 // y: column(0-7)
 void AQM1248_SetPos(uint8_t x, uint8_t y)
 {
-	AQM1248_WriteCommand(0x10 | x>>4);
+	AQM1248_WriteCommand(0x10 | x>>4); // Column address
 	AQM1248_WriteCommand(0x00 | (x&0x0F));
-	AQM1248_WriteCommand(0xB0 | y);
+	AQM1248_WriteCommand(0xB0 | y); // Page address
 }
 
 void AQM1248_ClearLine(uint8_t y)
@@ -143,7 +145,10 @@ void AQM1248_DrawText(const char* text, uint8_t x, uint8_t y)
 	}
 }
 
-// Show numbers with 12x24 pixel
+// Show numbers with 12x24 pixel, upto 4 digits
+// digits: 1-4
+// dpPos = 1-4
+// eg, value = 123, digits = 3, dpPos = 3 -> 12.3
 void AQM1248_ShowNumber(uint16_t value, uint8_t digits, uint8_t x, uint8_t y, uint8_t dpPos)
 {
 	uint8_t i,j,idx;

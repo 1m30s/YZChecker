@@ -6,8 +6,8 @@
 #ifndef _YSWITCH_H_
 #define _YSWITCH_H_
 
-#define SWITCH_CALL_INTERVAL 50 // in ms
-#define SWITCH_LONGPUSH_INTERVAL 300 // in ms
+#define SWITCH_CALL_INTERVAL 100 // in ms
+#define SWITCH_LONGPUSH_INTERVAL 400 // in ms
 #define LONGPUSH_WEIGHT (SWITCH_LONGPUSH_INTERVAL/SWITCH_CALL_INTERVAL)
 
 #define YSWITCH_ENABLE_RENC 0 // rotary encoder routine
