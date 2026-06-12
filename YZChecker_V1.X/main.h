@@ -1,6 +1,6 @@
 #pragma once
 
-#define APPL_MSG "YZChecker V1.0 [26/06/07] / Y-Logic https://y-logic.com/ \n"
+#define APPL_MSG "YZChecker V1.0 [26/06/07] / Y-Logic\n"
 
 #define ADC_MODE_DEBUG 0
 // ADC_DEBUG_MODE0
@@ -17,9 +17,10 @@
 #if ADC_MODE_DEBUG
 #define ADC_STORAGE_SIZE 256 // samples
 #else
-#define ADC_STORAGE_SIZE 2000 // samples
+#define ADC_STORAGE_SIZE 3000 // samples
 // ADC_STORAGE_SIZE must be multiple of IQ wave length.
-// ADC runs 10ksps. 2000 samples x 10kHz = 200ms
+// minimum multiplex : 50Hz and 60Hz = 10Hz (100ms)
+// ADC runs 10ksps. 2000 samples x 10kHz = 200ms 
 // Note that total SRAM size is 16kB, one sample needs 2kB so ADC_STORAGE_SIZE is up to 4-6k.
 #endif
 
@@ -37,5 +38,8 @@
 #define ADC_OVF_0 128
 #define ADC_OVF_1 (ADC_RESOLUTION-128)
 #define ADC_UNDER (ADC_RESOLUTION/20)// diff between avg
+
+// Auto shutdown function
+#define AUTO_SHUTDOWN 300 // sec
 
 #define DEBUG_PRINT 1

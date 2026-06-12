@@ -52,14 +52,6 @@ struct sEEPData{
 struct sEEPData EEMEM e_structData;
 uint8_t EEMEM e_data = 0;
 
-void EEP_Access()
-{
-	uint8_t a = eeprom_read_byte(&e_data);
-	eeprom_write_byte(&e_data, a);
-	struct sEEPData d;
-	eeprom_read_block(&d, &e_structData, sizeof(struct sEEPData));
-	eeprom_write_block(&d, &e_structData, sizeof(struct sEEPData));
-}
 /*
     Main application
 */
@@ -462,6 +454,7 @@ struct sMeasureParam
 	
 	// Measure condition
 	uint8_t  curFreqIdx; // current frequency index. actual frequency is g_freqList[curFreqIdx].
+	uint8_t displayMode;
 	
 	// Measure information
 	uint8_t  dcRange; // 0 (ext divider off), 1(ext divider on)
@@ -476,7 +469,7 @@ struct sResultData
 	// Conversion error for impedance check
 	uint8_t conversionError; // 0: completed, 1: error
 	// Impedance Zx
-	float impedanceRe, impedanceIm, reactance; // ohm
+	float impedanceRe, impedanceIm, impedanceAbs; // ohm
 	float admittanceRe, admittanceIm; // S
 	float impedanceDeg; // deg
 	// Voltage
@@ -501,7 +494,7 @@ void DSP_LoadCalibrationValue(struct sMeasureParam* pStatus)
 			pStatus->outputImpRe[i] = g_outImpRe;
 			if(i < FREQ_LIST_LENGTH)
 			{
-				pStatus->outputImpIm[i] = g_outImpIm[i];
+				pStatus->outputImpIm[i] = -g_outImpIm[i];
 				//pStatus->phaseCompensation1[i] = g_phaseCompensation1[i];
 				pStatus->extAmpGainRe[i] = g_extAmpGainRe[i];
 				pStatus->extAmpGainIm[i] = g_extAmpGainIm[i];
@@ -519,6 +512,8 @@ void DSP_LoadCalibrationValue(struct sMeasureParam* pStatus)
 	
 	// non-volatile parameters
 	pStatus->dcRange = 0;
+	if(pStatus->curFreqIdx >= FREQ_LIST_LENGTH) pStatus->curFreqIdx = 0;
+	if(pStatus->displayMode >= 4) pStatus->displayMode = 0;
 }
 void DSP_Calibrate(struct sMeasureParam* pStatus)
 {
@@ -680,11 +675,16 @@ uint8_t DSP_CalculateImpedance(struct sResultData* pResult, const struct sMeasur
 	if(w > 1e-6)
 	{
 		pResult->impedanceRe = (a*c+b*d)/w;
+		if(pResult->impedanceRe < 0) pResult->impedanceRe  = 0;
+
 		pResult->impedanceIm = (b*c-a*d)/w;
 		if(pResult->impedanceRe != 0) pResult->impedanceDeg = atan(pResult->impedanceIm / pResult->impedanceRe) * 360.0 / (2 * 3.14159);
+
 		float w2 = pResult->impedanceRe * pResult->impedanceRe + pResult->impedanceIm * pResult->impedanceIm;
-		pResult->reactance   = sqrt(w2);
+		pResult->impedanceAbs = sqrt(w2);
+
 		pResult->admittanceRe = pResult->impedanceRe/w2;
+		if(pResult->admittanceRe < 0) pResult->admittanceRe = 0;
 		pResult->admittanceIm = -pResult->impedanceIm/w2;
 	}
 	else
@@ -693,7 +693,7 @@ uint8_t DSP_CalculateImpedance(struct sResultData* pResult, const struct sMeasur
 		pResult->impedanceIm = 0;
 		pResult->impedanceRe = 0;
 		pResult->impedanceDeg = 0;
-		pResult->reactance   = 0;
+		pResult->impedanceAbs = 0;
 		
 		pResult->admittanceIm = 0;
 		pResult->admittanceRe = 0;
@@ -733,9 +733,9 @@ uint8_t DSP_PrintResult(const struct sResultData* pResult)
 //	printf("Impedance = %d%+di ohm, |X| = %d ohm %+d deg\n", 
 //		(int)pResult->impedanceRe, (int)pResult->impedanceIm, 
 //		(int)pResult->reactance, (int)pResult->impedanceDeg);
-	printf("Impedance = %d.%01d%+d.%01di ohm, |X| = %d ohm %+d deg\n", 
+	printf("Impedance = %d.%01d%+d.%01di ohm, |Z| = %d ohm %+d deg\n", 
 		impInt[0], impFrc[0], impInt[1], impFrc[1],
-		(int)pResult->reactance, (int)pResult->impedanceDeg);
+		(int)pResult->impedanceAbs, (int)pResult->impedanceDeg);
 	//while(1);
 }
 
@@ -849,8 +849,19 @@ void TCB2_Callback() // currently not used
 	}
 #endif
 }
+void System_Shutdown()
+{
+	// Write EEPROM
+	
+	// Shutdown LCD
+	AQM1248_Shutdown();
+	
+	// Shutdown power
+	VHOLD_ResetPullUp();
+}
 void RTC_Callback()
 {
+	System_Shutdown();
 }
 
 #define PORTE                (*(PORT_t *) 0x0480) /* I/O Ports */
@@ -960,15 +971,106 @@ uint8_t MeasureDCVoltage(struct sResultData* pResult, struct sMeasureParam* pPar
 
 	return 0;
 }
-// LCD
-void StartDisplay()
+// LCD start up message
+void LCD_StartMessage()
 {
 	AQM1248_Clear();
 	AQM1248_DrawText(APPL_MSG, 0, 0);
 	_delay_ms(200);
 }
-void UpdateLCD(const struct sResultData* pResult, const struct sMeasureParam* pParam)
+void LCD_UpdateLCD(const struct sResultData* pResult, const struct sMeasureParam* pParam)
 {
+	// x range = 0-23
+	// y range = 0-5
+	//                0123456789012345678901234
+//	AQM1248_DrawText("0123456789012345678901234", 0, 0); 
+	char buf[32];
+	sprintf(buf, "Freq = %dHz   Mode = %d     ", g_freqList[pParam->curFreqIdx], pParam->displayMode);
+	
+	AQM1248_DrawText(buf, 0, 0);
+	
+	// Node voltage
+	// xx.x V
+	int16_t nodeVoltage100 = (int16_t)(pResult->dcVoltage / 1000 * 100);
+	uint8_t sign = 0;
+	if(nodeVoltage100 < 0) {
+		nodeVoltage100 = -nodeVoltage100;
+		sign = 1;
+	}
+	AQM1248_DrawText("V =", 0, 1);
+	// AQM1248_ShowNumber(uint16_t value, uint8_t digits, uint8_t x, uint8_t y, uint8_t dpPos)
+//	AQM1248_ShowNumber( 123, 4, 5*0, 2, 2); // 1.23
+	AQM1248_ShowNumber( nodeVoltage100, 4, 2, 2, 2); // 1.23 
+	AQM1248_DrawText("V", 11, 4);
+	if(sign)
+	{
+		AQM1248_DrawText("-", 0, 3);
+	}
+	else
+	{
+		AQM1248_DrawText("+", 0, 3);
+	}
+
+	int16_t ZRe = (int16_t) pResult->impedanceRe;
+	if(ZRe < 0) ZRe = 0;
+	int16_t ZIm = (int16_t) pResult->impedanceIm;
+	
+	int16_t Zdeg10 = (int16_t) (pResult->impedanceDeg * 10);
+	uint16_t ZAbs = (int16_t) pResult->impedanceAbs;
+	
+	uint16_t ZAbs10 = (int16_t) (pResult->impedanceAbs * 10);
+	
+	if(pParam->displayMode == 0 || pParam->displayMode == 1)
+	{
+		if(ZAbs > 9999)
+		{
+			ZAbs = 9999;
+		}
+//		AQM1248_ShowNumber(5678, 4, 5*13, 2, 3); // 567.8
+		AQM1248_ShowNumber(ZAbs, 4, 5*13, 2, 4); // 5678
+		AQM1248_DrawText("\x80", 24, 4); // ohm
+		AQM1248_DrawText("|Z| =", 12, 1);
+//		AQM1248_DrawText("Z = 123.4 + 567.8i [\x80""]", 0, 5); // (1)
+		AQM1248_ClearLine(5);
+		
+		
+		uint32_t rei = pResult->impedanceRe>0? (uint16_t)(fabs(pResult->impedanceRe) * 10): 0;
+		uint32_t imi = (uint16_t)(fabs(pResult->impedanceIm) * 10);
+		
+		uint8_t impSign[2] = { (pResult->impedanceRe<0? 1: 0) , (pResult->impedanceIm<0? 1: 0)};
+		uint16_t impInt[2] = {rei/10, imi/10};
+		uint8_t impFrc[2] = {rei - impInt[0]*10, imi - impInt[1]*10 };
+		
+		if(impInt[0] > 9999)
+		{
+			sprintf(buf, "Z = O.L.");
+		}
+		else if(pParam->displayMode == 0)
+		{
+			if(impSign[1]>=0)
+			{
+				sprintf(buf, "Z = %d.%d+%d.%di [\x80""]", 
+						impInt[0], impFrc[0], impInt[1], impFrc[1]);
+			}
+			else
+			{
+				sprintf(buf, "Z = %d.%d-%d.%di [\x80""]", 
+						impInt[0], impFrc[0], impInt[1], impFrc[1]);
+			}
+		}
+		else
+		{
+			sprintf(buf, "Z = %d.%d [\x80""] \x82"" %+d\x81", 
+					ZAbs, ZAbs10%10, (int)pResult->impedanceDeg);
+		}
+		AQM1248_DrawText(buf, 0, 5); // (1)
+	}	
+	else if(pParam->displayMode == 2 || pParam->displayMode == 3)
+	{
+	//	AQM1248_DrawText("Z = 123.4 [mS] + \x81""56.7 [\x82""]", 0, 5); // (2)
+	//	AQM1248_DrawText("Y = 123.4 + 567.8i [mS] ", 0, 5); // (3)
+	}
+
 }
 
 int main(void)
@@ -1015,40 +1117,26 @@ int main(void)
 	TCB2_Stop(); // Not use TCB2
 	
 	// RTC
-	RTC_SetOVFIsrCallback(RTC_Callback);
-	RTC_Start();
-	RTC_WriteCounter(0); // Clear RTC
+	if(AUTO_SHUTDOWN)
+	{
+		RTC_WriteCMPRegister(AUTO_SHUTDOWN);
+		RTC_WritePeriod(AUTO_SHUTDOWN);
+		RTC_SetOVFIsrCallback(RTC_Callback);
+		RTC_Start();
+		RTC_WriteCounter(0); // Clear RTC
+	}
 	
 	// LCD
 	AQM1248_Init();
 	AQM1248_SetContrast(0x18);
 
 	// Start Display
-	StartDisplay();
+	LCD_StartMessage();
 	// wait for switch released
 	while(POW_SW_GetValue() == 0);
 	g_swState = 0;
 	
 	AQM1248_Clear();
-	// x range = 0-23
-	// y range = 0-5
-	//                0123456789012345678901234
-//	AQM1248_DrawText("0123456789012345678901234", 0, 0); 
-
-	AQM1248_DrawText("Freq = 100Hz   Mode = 0", 0, 0);
-	AQM1248_DrawText("V =", 0, 1);
-	// AQM1248_ShowNumber(uint16_t value, uint8_t digits, uint8_t x, uint8_t y, uint8_t dpPos)
-	AQM1248_ShowNumber( 123, 4, 5*0, 2, 2); // 1.23 
-	AQM1248_DrawText("V", 11, 4);
-	
-	AQM1248_ShowNumber(5678, 4, 5*13, 2, 3); // 567.8
-	AQM1248_DrawText("\x80", 24, 4); // ohm
-	AQM1248_DrawText("|Z| =", 12, 1);
-	
-	AQM1248_DrawText("Z = 123.4 + 567.8i [\x80""]", 0, 5); // (1)
-//	AQM1248_DrawText("Z = 123.4 [mS] + \x81""56.7 [\x82""]", 0, 5); // (2)
-//	AQM1248_DrawText("Y = 123.4 + 567.8i [mS] ", 0, 5); // (3)
-
 	// Set TCB0 as most prior interrupt
 	CPUINT.LVL1VEC = 14; // See DS P.70
 	
@@ -1111,7 +1199,7 @@ int main(void)
 			// Remove DC offset (uint->int)
 			DSP_RemoveDCOffset(&g_adcStorage1[0], ADC_STORAGE_SIZE);
 			DSP_RemoveDCOffset(&g_adcStorage3[0], ADC_STORAGE_SIZE);
-			for(i=0; i<ADC_STORAGE_SIZE/2; i++)
+			for(i=0; i<ADC_STORAGE_SIZE; i++)
 			{
 				PrintADC(i);
 			}
@@ -1161,29 +1249,33 @@ int main(void)
 				if(swState)
 				{
 					g_swState = 0;
-					if(DEBUG_PRINT) printf("SW State = %X, RTC Value = %d\n", swState, RTC_ReadCounter() );
 					RTC_WriteCounter(0);
 					
 					if(swState == (SW_SW1 | SW_LONG))
 					{
 						// power off
-						VHOLD_ResetPullUp();
+						System_Shutdown();
 					}
 					else if(swState == SW_SW1)
 					{
+						// Change frequency
+						uint8_t idx = param.curFreqIdx + 1;
+						if(idx >= FREQ_LIST_LENGTH) idx = 0;
+						DDS2_SetFrequency(idx, &param);
 					}
 					else if(swState == (SW_SW2 | SW_LONG))
 					{
 					}
 					else if(swState == SW_SW2)
 					{
+						param.displayMode = (param.displayMode + 1) % 4;
 					}
 				
 				}
 			}
-			UpdateLCD(&res, &param);
+			LCD_UpdateLCD(&res, &param);
 			
-			_delay_ms(500);
+			//_delay_ms(500);
 			
 			res.conversionError = 0;
 			g_adcStop = 0; // start next conversion sequence

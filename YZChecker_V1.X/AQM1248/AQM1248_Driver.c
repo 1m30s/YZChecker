@@ -89,6 +89,12 @@ void AQM1248_Init()
 	AQM1248_WriteCommand(0xA6);
 	AQM1248_WriteCommand(0xAF);
 }
+void AQM1248_Shutdown()
+{
+	AQM1248_WriteCommand(0xAE);
+	AQM1248_WriteCommand(0xAD);
+	AQM1248_WriteCommand(0x00);
+}
 
 void AQM1248_SetContrast(uint8_t newContrast)
 {
@@ -154,7 +160,6 @@ void AQM1248_ShowNumber(uint16_t value, uint8_t digits, uint8_t x, uint8_t y, ui
 	uint8_t i,j,idx;
 	uint8_t d[4];
 	
-	
 	// 4 digits
 	d[0] = (value / 1000)%10;
 	d[1] = (value / 100)%10;
@@ -164,10 +169,11 @@ void AQM1248_ShowNumber(uint16_t value, uint8_t digits, uint8_t x, uint8_t y, ui
 	uint8_t buf[12];
 	for(j=0; j<3; j++)
 	{
+		uint8_t zsp = 1;
 		AQM1248_SetPos(x,y+j);
 		for(idx=4-digits; idx<4; idx++)
 		{
-			if(d[idx] == 0 && idx+1<dpPos)
+			if(d[idx] == 0 && idx+1<dpPos && zsp) // zero suppress
 			{
 				for(i=0; i<12; i++)
 				{
@@ -180,6 +186,7 @@ void AQM1248_ShowNumber(uint16_t value, uint8_t digits, uint8_t x, uint8_t y, ui
 				{
 					buf[i] = g_font1[120*j + d[idx]*12 + i];
 				}
+				zsp = 0;
 			}
 			AQM1248_WriteData(buf , 12);
 			if(j==2 && dpPos == (idx+1)){

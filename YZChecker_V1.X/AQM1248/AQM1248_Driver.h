@@ -8,6 +8,7 @@ void AQM1248_WriteCommand(uint8_t cmd);
 
 // Init
 void AQM1248_Init();
+void AQM1248_Shutdown();
 
 // 0-63
 void AQM1248_SetContrast(uint8_t newContrast);
