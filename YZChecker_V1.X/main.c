@@ -69,15 +69,23 @@ uint8_t EEMEM e_data = 0;
 #define FREQ_LIST_LENGTH 7
 const uint16_t g_freqList[]       = {50,60,100,200,500,1000,2000};
 
+// Compensation for ADC sampling timing (comp3)
+#define COMP3_EN 1
+const float g_adcCompensationRe[] = {1.000,1.000,1.000,0.999,0.992,0.969,0.876};
+const float g_adcCompensationIm[] = {-0.013,-0.015,-0.025,-0.050,-0.125,-0.249,-0.482};
+
 // Compensation for coupling capacitor
 // Multiply (1+i g_phaseCompensation[], which is reactance) over measured signal
-// Primary
+// Primary coupling cap + amplifier
 //const float g_phaseCompensation[] = {0.677,	0.564,	0.339,	0.169,	0.068,	0.034,	0.017}; // 47k, 100nF
 //const float g_phaseCompensation1[] = {0.226,	0.188,	0.113,	0.056,	0.023,	0.011,	0.006}; // 300k, 47nF
+#define EXT_AMP_EN 1
 const float g_extAmpGainRe[] = {-14.91,-15.13,-15.47,-15.62,-15.66,-15.66,-15.67};
-const float g_extAmpGainIm[] = {3.365,2.847,1.746,0.881,0.353,0.177,0.088};
+const float g_extAmpGainIm[] = {3.365, 2.847, 1.746, 0.881, 0.353, 0.177, 0.088};
 
-// Secondary
+
+// Secondary coupling cap (comp2)
+#define COMP2_EN 1
 const float g_phaseCompensation2[] = {-0.036, -0.030,	-0.018,	-0.009,	-0.004,	-0.002,	-0.001}; // 4k, 22uF
 
 // Default value of pStatus->outputImp
@@ -104,7 +112,9 @@ volatile uint8_t  g_adcResultReady;
 volatile uint8_t g_adcStop;
 
 uint8_t g_curRange  = 0;
-uint8_t g_measureCh = 5; // Measure ADC channel AIN3: x1, AIN2: x15, AIN5: x225
+#define CH_MAX 2
+uint8_t g_pgaLevel  = 0; // 0: x1, 1: x15, 2: x225
+//uint8_t g_measureCh = 5; // Measure ADC channel AIN3: x1, AIN2: x15, AIN5: x225
 
 #if ADC_CONVERSION_SIGNAL
 #define ADC_CONV_START() ;
@@ -115,22 +125,25 @@ uint8_t g_measureCh = 5; // Measure ADC channel AIN3: x1, AIN2: x15, AIN5: x225
 // gainCh: 0-2
 void ADC_SetPGAGain(uint8_t gainCh) 
 {
+	g_pgaLevel = gainCh;
 	if(gainCh == 0) // x1
 	{
-		g_measureCh = 3;
-		
 		//MUXBOT Negative input pin for OPn; MUXTOP OPn output; MUXWIP R1 = 1R, R2 = 15R, R2/R1 = 15; 
+		
 		if(ALT_SW_GetValue() == 0) OPAMP.OP0RESMUX = 0xE9; // connect
 		else OPAMP.OP0RESMUX = 0xE1; // disconnect
 		//OPAMP.OP0RESMUX = 0x69; // G=-1
 		//OPAMP.OP0RESMUX = 0xE1; // disconnect
 		//MUXBOT Link OP[n-1] output; MUXTOP OPn output; MUXWIP R1 = 1R, R2 = 15R, R2/R1 = 15; 
+		
 		OPAMP.OP1RESMUX = 0x71; // G=-1
+
+		
+		// TEST
+		OPAMP.OP0RESMUX = 0x69; // connect, G=-1
 	}
 	else if(gainCh == 1) // x-15
 	{
-		g_measureCh = 2;
-		
 		//MUXBOT Negative input pin for OPn; MUXTOP OPn output; MUXWIP R1 = 1R, R2 = 15R, R2/R1 = 15; 
 		OPAMP.OP0RESMUX = 0xE9;
 		//MUXBOT Link OP[n-1] output; MUXTOP OPn output; MUXWIP R1 = 1R, R2 = 15R, R2/R1 = 15; 
@@ -138,8 +151,6 @@ void ADC_SetPGAGain(uint8_t gainCh)
 	}
 	else // x225
 	{
-		g_measureCh = 5;
-		
 		//MUXBOT Negative input pin for OPn; MUXTOP OPn output; MUXWIP R1 = 1R, R2 = 15R, R2/R1 = 15; 
 		OPAMP.OP0RESMUX = 0xE9;
 		//MUXBOT Link OP[n-1] output; MUXTOP OPn output; MUXWIP R1 = 1R, R2 = 15R, R2/R1 = 15; 
@@ -148,21 +159,24 @@ void ADC_SetPGAGain(uint8_t gainCh)
 }
 int16_t ADC_GetPGAGain()
 {
-	if(g_measureCh == 5) return 15*15;
-	else if(g_measureCh == 2) return -15;
-	else return 1;
+	if(g_pgaLevel == 2) return 15*15;
+	else if(g_pgaLevel == 1) return -15;
+	else return -1;//1;
 }
 
+uint8_t ADC_GetPGAChannel()
+{
+	if(g_pgaLevel == 2) return ADC0_CHANNEL_AIN5;
+	else if(g_pgaLevel == 1) return ADC0_CHANNEL_AIN2;
+	else return ADC0_CHANNEL_AIN2;//ADC0_CHANNEL_AIN3;
+}
 // Auto range function
 // Read last data and determine if we should change pga gain
 // Call this before DC cut (that is, raw value is unsigned)
 uint8_t ADC_GetNextGainCh()
 {
-#define CH_MAX 2
 	
-	uint8_t curCh = 0; // x1
-	if(g_measureCh == 5) curCh = 2; // x225
-	else if(g_measureCh == 2) curCh = 1; // x15
+	uint8_t curCh = g_pgaLevel;
 	
 	uint16_t i;
 	uint32_t avg = 0, mean = 0;
@@ -187,7 +201,7 @@ uint8_t ADC_GetNextGainCh()
 	}
 //	mean /= ADC_STORAGE_SIZE;
 //	if(DEBUG_PRINT) printf("mean = %d\n", mean);
-	if(DEBUG_PRINT) printf("max = %d, min = %d\n", vmax, vmin);
+//	if(DEBUG_PRINT) printf("max = %d, min = %d\n", vmax, vmin);
 	
 //	if(mean < ADC_UNDER) over_under = 2;
 	if(vmax - vmin < ADC_UNDER) over_under = 2;
@@ -262,11 +276,12 @@ static void ADC_Sequencer()
 		case 0: // start conv
 			// Overwrite sample length
 			ADC0.SAMPCTRL = 40; // 35us/conversion
-			ADC0_ChannelSelect(g_measureCh); // After PGA
+			ADC0_ChannelSelect(ADC_GetPGAChannel()); // After PGA
 			//ADC0_ChannelSelect(ADC0_CHANNEL_AIN3); // PGA_IN
 			//ADC0_ChannelSelect(ADC0_CHANNEL_AIN2); // OP0OUT
 			//ADC0_ChannelSelect(ADC0_CHANNEL_AIN5); // OP1OUT
 			//ADC0_ChannelSelect(ADC0_CHANNEL_AIN4); // Another channel
+			//ADC0_ChannelSelect(ADC0_CHANNEL_AIN7); // REF
 			ADC0_ConversionStart();
 			ADC_CONV_START();
 			break;
@@ -293,7 +308,7 @@ static void ADC_Sequencer()
 				pos = 0;
 				g_adcResultReady |= 2; // latter half
 				
-				g_adcStop = 1; // Stop conversion finished
+				g_adcStop = 1; // conversion finished
 			}
 			break;
 	}
@@ -446,11 +461,13 @@ int16_t ADC_GetDifferentialVoltage(adc_channel_t ch)
 struct sMeasureParam
 {
 	uint8_t  calDone;
-	float    outputImpRe[16], outputImpIm[16]; // impedance for each frequency index of g_freqList
-//	float    phaseCompensation1[16];
-	float    phaseCompensation2[16];
-	float	 extAmpGainRe[16];
-	float	 extAmpGainIm[16];
+	float    outputImpRe[FREQ_LIST_LENGTH], outputImpIm[FREQ_LIST_LENGTH]; // impedance for each frequency index of g_freqList
+//	float    phaseCompensation1[FREQ_LIST_LENGTH];
+	float    phaseCompensation2[FREQ_LIST_LENGTH];
+	float    adcCompensationRe[FREQ_LIST_LENGTH];
+	float    adcCompensationIm[FREQ_LIST_LENGTH];
+	float	 extAmpGainRe[FREQ_LIST_LENGTH];
+	float	 extAmpGainIm[FREQ_LIST_LENGTH];
 	
 	// Measure condition
 	uint8_t  curFreqIdx; // current frequency index. actual frequency is g_freqList[curFreqIdx].
@@ -474,7 +491,6 @@ struct sResultData
 	float impedanceDeg; // deg
 	// Voltage
 	float measI, measQ, refI, refQ; // raw
-	float phaseDiff;// deg
 	
 	// DC voltage
 	float dcVoltage; // mV
@@ -494,16 +510,21 @@ void DSP_LoadCalibrationValue(struct sMeasureParam* pStatus)
 			pStatus->outputImpRe[i] = g_outImpRe;
 			if(i < FREQ_LIST_LENGTH)
 			{
-				pStatus->outputImpIm[i] = -g_outImpIm[i];
+				pStatus->outputImpIm[i] = g_outImpIm[i];
 				//pStatus->phaseCompensation1[i] = g_phaseCompensation1[i];
 				pStatus->extAmpGainRe[i] = g_extAmpGainRe[i];
 				pStatus->extAmpGainIm[i] = g_extAmpGainIm[i];
+				pStatus->adcCompensationRe[i] = g_adcCompensationRe[i];
+				pStatus->adcCompensationIm[i] = g_adcCompensationIm[i];
 				pStatus->phaseCompensation2[i] = g_phaseCompensation2[i];
 			}else{
+				pStatus->outputImpIm[i] = 0;
 				pStatus->extAmpGainRe[i] = 0;
 				pStatus->extAmpGainIm[i] = 0;
-				pStatus->outputImpIm[i] = 0;
+				pStatus->adcCompensationRe[i] = 0;
+				pStatus->adcCompensationIm[i] = 0;
 				//pStatus->phaseCompensation1[i] = 0;
+				pStatus->phaseCompensation2[i] = 0;
 			}
 		}
 		
@@ -527,20 +548,6 @@ void DSP_Calibrate(struct sMeasureParam* pStatus)
 		eeprom_write_block(pStatus, &e_calData, sizeof(struct sMeasureParam));
 	}
 	DSP_LoadCalibrationValue(pStatus);
-}
-
-void DSP_CalculateIQ(const int16_t* seqData, const int16_t* refSignalI, const int16_t* refSignalQ, uint16_t length,
-		float* pResultI, float* pResultQ)
-{
-	int32_t val_i = 0, val_q = 0;
-	uint16_t i;
-	for(i=0; i<length; i++)
-	{
-		val_i += ((int32_t)seqData[i] * refSignalI[i]) / 512;
-		val_q += ((int32_t)seqData[i] * refSignalQ[i]) / 512;
-	}
-	*pResultI = (float) val_i / length;
-	*pResultQ = (float) val_q / length;
 }
 
 void DSP_CalculateIQ_2(const int16_t* seqData, const int16_t* refSignalI, const int16_t* refSignalQ, uint16_t length,
@@ -587,56 +594,76 @@ void DSP_IQtoPhase(float valI, float valQ, float refI, float refQ,  float* pResu
 
 void   DSP_RemoveDCOffset(int16_t* signal, uint16_t length)
 {
+	int32_t avg = 0;
 	uint16_t i;
+	for(i=0; i<length; i++) avg += signal[i];
+	avg /= length;
 	for(i=0; i<length; i++)
 	{
-		signal[i] -= 2048;
+		signal[i] -= avg;
 	}
 }
 
 // Phase fix and Apply IQ Mixer
-uint8_t DSP_AnalyzeChannelData(struct sResultData* pResult, const struct sMeasureParam* pParam)
+uint8_t DSP_AnalyzeChannelData(const int16_t* meas, const int16_t* ref, 
+		struct sResultData* pResult, const struct sMeasureParam* pParam)
 {
-	const int16_t* meas = g_adcStorage1; // measured signal
-	const int16_t* ref  = g_adcStorage3; // phase and gain ref
 	
 	//float comp1 = pParam->phaseCompensation1[pParam->curFreqIdx];
 	float comp2 = pParam->phaseCompensation2[pParam->curFreqIdx];
+	float comp3_i = pParam->adcCompensationRe[pParam->curFreqIdx];
+	float comp3_q = pParam->adcCompensationIm[pParam->curFreqIdx];
 	
 	float ref_i, ref_q;
 	float meas_i, meas_q;
 	DSP_CalculateIQ_2(ref, g_adcRefI, g_adcRefQ, ADC_STORAGE_SIZE, &ref_i, &ref_q);
 	DSP_CalculateIQ_2(meas, g_adcRefI, g_adcRefQ, ADC_STORAGE_SIZE, &meas_i, &meas_q);
 	
+	if(DEBUG_PRINT) {
+		float phase_diff = (atanf(ref_q / (float)ref_i) - atanf(meas_q / (float)meas_i)) * 360 / 2 / 3.14159;
+		printf("Ref/Meas IQ(Before ACD) = %d%+di/%d%+di, dphase=%d/10 deg\n", 
+				(int)ref_i, (int)ref_q,
+				(int)meas_i, (int)meas_q, (int)(phase_diff*10));
+	}
+	// Compensate meas value
+	if(COMP3_EN){
+		// (a+bi) * (c+di) = ac-bd + (ad+bc)i
+		float mi = meas_i, mq = meas_q;
+		meas_i = mi * comp3_i - mq * comp3_q;
+		meas_q = mi * comp3_q + mq * comp3_i;
+	}
+	
 	// Phase correction for coupling capacitor
 	// a+bi * (1+di) = a-bd + (b+ad)i
-	{
+	if(COMP2_EN){
 		float temp = meas_i;
 		meas_i = meas_i - meas_q*comp2;
 		meas_q = meas_q + temp*comp2;
 	}
 	
-	if(DEBUG_PRINT) printf("|raw_ref|=%d\n", (int)(ref_i*ref_i+ref_q*ref_q));
-	if(DEBUG_PRINT) printf("|raw_meas|=%d\n", (int)(meas_i*meas_i+ meas_q*meas_q));
 	
 	// Apply gain
 	ref_i  *= (float)ADC_GetPGAGain();
 	ref_q  *= (float)ADC_GetPGAGain();
-	meas_i *= 1.0;
-	meas_q *= 1.0;
+	
 	// ext amp gain as complex value
-	{
+	if(EXT_AMP_EN){
 		float ri = ref_i, rq = ref_q;
 		ref_i = ri * pParam->extAmpGainRe[pParam->curFreqIdx] - rq * pParam->extAmpGainIm[pParam->curFreqIdx];
 		ref_q = ri * pParam->extAmpGainIm[pParam->curFreqIdx] + rq * pParam->extAmpGainRe[pParam->curFreqIdx];
 	}
-	
 	// set result
 	pResult->refI = ref_i;
 	pResult->refQ = ref_q;
 	pResult->measI = meas_i;
 	pResult->measQ = meas_q;
 	
+	if(DEBUG_PRINT) {
+		float phase_diff = (atanf(ref_q / (float)ref_i) - atanf(meas_q / (float)meas_i)) * 360 / 2 / 3.14159;
+		printf("Ref/Meas IQ(After ACD) = %d%+di/%d%+di, dphase=%d/10 deg\n", 
+				(int)ref_i, (int)ref_q,
+				(int)meas_i, (int)meas_q, (int)(phase_diff*10));
+	}
 	
 	return 0;
 }
@@ -675,7 +702,7 @@ uint8_t DSP_CalculateImpedance(struct sResultData* pResult, const struct sMeasur
 	if(w > 1e-6)
 	{
 		pResult->impedanceRe = (a*c+b*d)/w;
-		if(pResult->impedanceRe < 0) pResult->impedanceRe  = 0;
+		//if(pResult->impedanceRe < 0) pResult->impedanceRe  = 0;
 
 		pResult->impedanceIm = (b*c-a*d)/w;
 		if(pResult->impedanceRe != 0) pResult->impedanceDeg = atan(pResult->impedanceIm / pResult->impedanceRe) * 360.0 / (2 * 3.14159);
@@ -701,28 +728,28 @@ uint8_t DSP_CalculateImpedance(struct sResultData* pResult, const struct sMeasur
 
 	// extra: phase diff
 	// atan(meas/ref)
-	float phaseRe, phaseIm;
-	phaseRe = (pResult->measI * pResult->refI + pResult->measQ * pResult->refQ);
-	phaseIm = (pResult->measQ * pResult->refI - pResult->measI * pResult->refQ);
-	if(phaseRe != 0)
-	{
-		pResult->phaseDiff = atan(phaseIm/phaseRe) * 360.0/(2*3.14159);
-	}
-	else
-	{
-		pResult->phaseDiff = 0;
-	}
+//	float phaseRe, phaseIm;
+//	phaseRe = (pResult->measI * pResult->refI + pResult->measQ * pResult->refQ);
+//	phaseIm = (pResult->measQ * pResult->refI - pResult->measI * pResult->refQ);
+//	if(phaseRe != 0)
+//	{
+//		pResult->phaseDiff = atan(phaseIm/phaseRe) * 360.0/(2*3.14159);
+//	}
+//	else
+//	{
+//		pResult->phaseDiff = 0;
+//	}
 	
 	return 0;
 }
 
-uint8_t DSP_PrintResult(const struct sResultData* pResult)
+uint8_t DSP_PrintResult(const struct sResultData* pResult, uint16_t freq)
 {
-	printf("DC Voltage = %dmV\n", (int)pResult->dcVoltage);
+	printf("DC Voltage = %dmV, Freq = %dHz\n", (int)pResult->dcVoltage, freq);
 	printf("Gain=x%d, Ref IQ = %d%+di/ Meas IQ (After ACD) = %d%+di\n", 
 		ADC_GetPGAGain(),
-		(int)pResult->refI, (int)pResult->refQ, (int)(pResult->measI * EXT_GAIN), (int)(pResult->measQ * EXT_GAIN));
-	printf("Phase diff = %d deg\n", (int)pResult->phaseDiff);
+		(int)pResult->refI, (int)pResult->refQ, (int)(pResult->measI), (int)(pResult->measQ));
+	//printf("Phase diff = %d deg\n", (int)pResult->phaseDiff);
 	
 	int impInt[2] = {(int)pResult->impedanceRe, (int)pResult->impedanceIm};
 	int impFrc[2] = {(int)(pResult->impedanceRe*10) - impInt[0]*10, 
@@ -833,7 +860,7 @@ void TCB2_Callback() // currently not used
 		g_adcResultReady |= 1;
 		cnt = 0;
 	}
-#elif(ADC_MODE_DEBUG == 2)
+#elif(0 && ADC_MODE_DEBUG == 2)
 	static uint16_t pos;
 	g_adcStorage1[pos] = ADC0_ChannelSelectAndConvert(ADC0_CHANNEL_AIN3);
 //	g_adcStorage2[pos] = ADC0_ChannelSelectAndConvert(ADC0_CHANNEL_AIN4);
@@ -917,10 +944,10 @@ static void PrintADC(uint16_t i)
 	uint16_t refIdx = i%refLength;
 	// Generic
 	printf("%d,%d,%d,%d\n", 
-			g_adcStorage1[i] * 15/ADC_GetPGAGain(), g_adcStorage3[i]*15,
+			g_adcStorage1[i] * -15/ADC_GetPGAGain(), g_adcStorage3[i]*15, // MEAS, REF
 //			(int32_t)g_adcStorage1[i]*g_adcRefI[i]/512, (int32_t)g_adcStorage1[i]*g_adcRefQ[i]/512);
 //			g_adcRefI[i],g_adcRefQ[i]);
-			g_adcRefI[1+refIdx] * 15, g_adcRefQ[1+refIdx] * 15);
+			g_adcRefI[1+refIdx] * 15, g_adcRefQ[1+refIdx] * 15); // REFI, REFQ
 }
 uint8_t MeasureDCOffset(struct sMeasureParam* pParam)
 {
@@ -1011,10 +1038,6 @@ void LCD_UpdateLCD(const struct sResultData* pResult, const struct sMeasureParam
 		AQM1248_DrawText("+", 0, 3);
 	}
 
-	int16_t ZRe = (int16_t) pResult->impedanceRe;
-	if(ZRe < 0) ZRe = 0;
-	int16_t ZIm = (int16_t) pResult->impedanceIm;
-	
 	int16_t Zdeg10 = (int16_t) (pResult->impedanceDeg * 10);
 	uint16_t ZAbs = (int16_t) pResult->impedanceAbs;
 	
@@ -1029,25 +1052,28 @@ void LCD_UpdateLCD(const struct sResultData* pResult, const struct sMeasureParam
 //		AQM1248_ShowNumber(5678, 4, 5*13, 2, 3); // 567.8
 		AQM1248_ShowNumber(ZAbs, 4, 5*13, 2, 4); // 5678
 		AQM1248_DrawText("\x80", 24, 4); // ohm
-		AQM1248_DrawText("|Z| =", 12, 1);
+//		sprintf(buf, "|Z| = ",);
+		sprintf(buf, "|Z| = (%d)", ADC_GetPGAGain() );
+		AQM1248_DrawText(buf, 12, 1);
 //		AQM1248_DrawText("Z = 123.4 + 567.8i [\x80""]", 0, 5); // (1)
 		AQM1248_ClearLine(5);
 		
 		
-		uint32_t rei = pResult->impedanceRe>0? (uint16_t)(fabs(pResult->impedanceRe) * 10): 0;
-		uint32_t imi = (uint16_t)(fabs(pResult->impedanceIm) * 10);
+		uint32_t rei = pResult->impedanceRe>0? (uint16_t)(pResult->impedanceRe * 10): 0;
+		uint32_t imi = (uint32_t)(fabs(pResult->impedanceIm) * 10);
 		
-		uint8_t impSign[2] = { (pResult->impedanceRe<0? 1: 0) , (pResult->impedanceIm<0? 1: 0)};
+		uint8_t impSign[2] = { ((pResult->impedanceRe>=0)? 1: 0) , ((pResult->impedanceIm>=0)? 1: 0)};
 		uint16_t impInt[2] = {rei/10, imi/10};
-		uint8_t impFrc[2] = {rei - impInt[0]*10, imi - impInt[1]*10 };
+		uint8_t impFrc[2] = {(pResult->impedanceRe>=0)? rei - impInt[0]*10: 0,
+			imi - impInt[1]*10 };
 		
-		if(impInt[0] > 9999)
+		if(impInt[0] > 9999 || impInt[1] > 9999)
 		{
 			sprintf(buf, "Z = O.L.");
 		}
 		else if(pParam->displayMode == 0)
 		{
-			if(impSign[1]>=0)
+			if(impSign[1])
 			{
 				sprintf(buf, "Z = %d.%d+%d.%di [\x80""]", 
 						impInt[0], impFrc[0], impInt[1], impFrc[1]);
@@ -1149,6 +1175,7 @@ int main(void)
 	ADC_SetPGAGain(0); // lowest gain
 	DSP_LoadCalibrationValue(&param);
 	DDS2_SetFrequency(2, &param); // 2: 100Hz
+	DDS2_SetFrequency(4, &param); // 4: 500Hz
 	
 	PrintStatus();
 	
@@ -1231,13 +1258,16 @@ int main(void)
 			DSP_RemoveDCOffset(g_adcStorage1, ADC_STORAGE_SIZE);
 			DSP_RemoveDCOffset(g_adcStorage3, ADC_STORAGE_SIZE);
 			
-			// Analyze data (break buffer)
-			DSP_AnalyzeChannelData(&res, &param);
+			// Analyze data and generate IQ signal
+			DSP_AnalyzeChannelData(
+					g_adcStorage1,  // measured signal
+					g_adcStorage3,  // phase and amplitude ref
+					&res, &param);
 			
 			DSP_CalculateImpedance(&res, &param);
 
 			// Print result to uart
-			DSP_PrintResult(&res);
+			DSP_PrintResult(&res, g_freqList[param.curFreqIdx]);
 			
 			
 			// Update PGA gain for next conv
@@ -1268,14 +1298,14 @@ int main(void)
 					}
 					else if(swState == SW_SW2)
 					{
-						param.displayMode = (param.displayMode + 1) % 4;
+						param.displayMode = (param.displayMode + 1) % 2;
 					}
 				
 				}
 			}
 			LCD_UpdateLCD(&res, &param);
 			
-			//_delay_ms(500);
+			_delay_ms(500);
 			
 			res.conversionError = 0;
 			g_adcStop = 0; // start next conversion sequence

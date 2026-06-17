@@ -1,6 +1,6 @@
 #pragma once
 
-#define APPL_MSG "YZChecker V1.0 [26/06/07] / Y-Logic\n"
+#define APPL_MSG "YZChecker V1.0 [26/06/17] / Y-Logic\n"
 
 #define ADC_MODE_DEBUG 0
 // ADC_DEBUG_MODE0
@@ -15,9 +15,9 @@
 // ADC buffer length
 // Note: Storage size must be multiple of signal wavelength
 #if ADC_MODE_DEBUG
-#define ADC_STORAGE_SIZE 256 // samples
+#define ADC_STORAGE_SIZE 400 // samples
 #else
-#define ADC_STORAGE_SIZE 3000 // samples
+#define ADC_STORAGE_SIZE 2000 // samples
 // ADC_STORAGE_SIZE must be multiple of IQ wave length.
 // minimum multiplex : 50Hz and 60Hz = 10Hz (100ms)
 // ADC runs 10ksps. 2000 samples x 10kHz = 200ms 
