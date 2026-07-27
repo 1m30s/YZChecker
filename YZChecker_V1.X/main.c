@@ -42,6 +42,7 @@
 #include "avr/eeprom.h"
 
 #include "main.h"
+#include "iir_filter.h"
 
 #include "AQM1248/AQM1248_Driver.h"
 #include "YSwitchProc.h"
@@ -67,6 +68,7 @@ uint8_t EEMEM e_data = 0;
 // DDS
 /////////////////////////////////////////////////////////
 #define FREQ_LIST_LENGTH 7
+#define FREQ_IDX_100HZ   2
 const uint16_t g_freqList[]       = {50,60,100,200,500,1000,2000};
 
 // Compensation for ADC sampling timing (comp3)
@@ -105,9 +107,9 @@ const int16_t* g_adcRefQ;
 /////////////////////////////////////////////////////////
 static uint16_t g_adcResult[8];
 // 10ksps (100us) x 1024 samples -> sufficient for 100Hz sine wave 
-static int16_t g_adcStorage1[ADC_STORAGE_SIZE]; // AIN3/2/5 (MEASURE)
-//static int16_t g_adcStorage2[ADC_STORAGE_SIZE]; // AIN4 (COMP)
-static int16_t g_adcStorage3[ADC_STORAGE_SIZE]; // AIN7 (REF)
+static int16_t g_adcStorage1[ADC_STORAGE_SIZE + ADC_LEADING_SIZE]; // AIN3/2/5 (MEASURE)
+//static int16_t g_adcStorage2[ADC_STORAGE_SIZE + ADC_LEADING_SIZE]; // AIN4 (COMP)
+static int16_t g_adcStorage3[ADC_STORAGE_SIZE + ADC_LEADING_SIZE]; // AIN7 (REF)
 volatile uint8_t  g_adcResultReady;
 volatile uint8_t g_adcStop;
 
@@ -184,7 +186,7 @@ uint8_t ADC_GetNextGainCh()
 	uint8_t  over_under = 0;
 	for(i=0; i<ADC_STORAGE_SIZE; i++)
 	{
-		uint16_t d = (uint16_t)g_adcStorage1[i];
+		uint16_t d = (uint16_t)g_adcStorage1[ADC_LEADING_SIZE+i];
 		if(d > ADC_OVF_1) over_under = 1;
 		else if(d < ADC_OVF_0) over_under = 1;
 		if(d > vmax) {/*printf("*+ d/vmax=%d,%d\n", d,vmax);*/vmax = d;}
@@ -194,7 +196,7 @@ uint8_t ADC_GetNextGainCh()
 	avg /= ADC_STORAGE_SIZE;
 	for(i=0; i<ADC_STORAGE_SIZE; i++)
 	{
-		int16_t d = g_adcStorage1[i];
+		int16_t d = g_adcStorage1[ADC_LEADING_SIZE+i];
 		// sigma(|d-avg|)/N)
 		if(d>avg) mean += (d - avg);
 		else mean += (avg - d);
@@ -228,49 +230,6 @@ static void ADC_Sequencer()
 		sequence = pos = 0;
 		return;
 	}
-#if(0) // 1/16
-	switch(sequence)
-	{
-		case 0: // start conv
-			ADC0_ChannelSelect(g_measureCh); // After PGA
-			ADC0_ConversionStart();
-			ADC_CONV_START();
-			break;
-		case 4: // end conv
-			g_adcStorage1[pos] = ADC0_ConversionResultGet();
-			break;
-		case 5: 
-			ADC0_ChannelSelect(ADC0_CHANNEL_AIN4); // COMP
-			ADC0_ConversionStart();
-			ADC_CONV_START();
-			break;
-		case 9:
-			g_adcStorage2[pos] = ADC0_ConversionResultGet();
-			break;
-		case 10:
-			ADC0_ChannelSelect(ADC0_CHANNEL_AIN7); // REF
-			ADC0_ConversionStart();
-			ADC_CONV_START();
-			break;
-		case 14:
-			g_adcStorage3[pos] = ADC0_ConversionResultGet();
-			break;
-		case 15: // pos increment
-			if(++pos == ADC_STORAGE_SIZE/2)
-			{
-				g_adcResultReady |= 1; // former half
-			}
-			else if(pos >= ADC_STORAGE_SIZE)
-			{
-				pos = 0;
-				g_adcResultReady |= 2; // latter half
-				
-				g_adcStop = 1; // Stop conversion finished
-			}
-			break;
-	}
-	sequence = (sequence+1)%16; // 0-15
-#else
 	switch(sequence)
 	{
 		case 0: // start conv
@@ -299,11 +258,11 @@ static void ADC_Sequencer()
 			g_adcStorage3[pos] = ADC0_ConversionResultGet();
 			break;
 		case 7: // pos increment
-			if(++pos == ADC_STORAGE_SIZE/2)
+			if(++pos == ADC_LEADING_SIZE + ADC_STORAGE_SIZE/2)
 			{
 				g_adcResultReady |= 1; // former half
 			}
-			else if(pos >= ADC_STORAGE_SIZE)
+			else if(pos >= ADC_LEADING_SIZE + ADC_STORAGE_SIZE)
 			{
 				pos = 0;
 				g_adcResultReady |= 2; // latter half
@@ -313,7 +272,6 @@ static void ADC_Sequencer()
 			break;
 	}
 	sequence = (sequence+1)%8; // 0-7
-#endif
 }
 
 /////////////////////////////////////////////////////////
@@ -533,8 +491,9 @@ void DSP_LoadCalibrationValue(struct sMeasureParam* pStatus)
 	
 	// non-volatile parameters
 	pStatus->dcRange = 0;
-	if(pStatus->curFreqIdx >= FREQ_LIST_LENGTH) pStatus->curFreqIdx = 0;
+	if(pStatus->curFreqIdx >= FREQ_LIST_LENGTH || ADC_MODE_DEBUG) pStatus->curFreqIdx = FREQ_IDX_100HZ; // 100Hz
 	if(pStatus->displayMode >= 4) pStatus->displayMode = 0;
+	
 }
 void DSP_Calibrate(struct sMeasureParam* pStatus)
 {
@@ -751,10 +710,17 @@ uint8_t DSP_PrintResult(const struct sResultData* pResult, uint16_t freq)
 		(int)pResult->refI, (int)pResult->refQ, (int)(pResult->measI), (int)(pResult->measQ));
 	//printf("Phase diff = %d deg\n", (int)pResult->phaseDiff);
 	
-	int impInt[2] = {(int)pResult->impedanceRe, (int)pResult->impedanceIm};
-	int impFrc[2] = {(int)(pResult->impedanceRe*10) - impInt[0]*10, 
-		(pResult->impedanceIm >= 0) ? ((int)(pResult->impedanceIm*10) - impInt[1]*10):
-		((int)(-pResult->impedanceIm*10) + impInt[1]*10) };
+//	int impInt[2] = {(int)pResult->impedanceRe, (int)pResult->impedanceIm};
+	
+	uint32_t rei = pResult->impedanceRe>0? (uint16_t)(pResult->impedanceRe * 10): 0;
+	uint32_t imi = (uint32_t)(fabs(pResult->impedanceIm) * 10);
+
+	uint16_t impInt[2] = {rei/10, imi/10};
+	uint8_t impFrc[2] = {(pResult->impedanceRe>=0)? rei - impInt[0]*10: 0,
+		imi - impInt[1]*10 };
+//	int impFrc[2] = {(int)(pResult->impedanceRe*10) - impInt[0]*10, 
+//		(pResult->impedanceIm >= 0) ? ((int)(pResult->impedanceIm*10) - impInt[1]*10):
+//		((int)(-pResult->impedanceIm*10) + impInt[1]*10) };
 	
 	
 //	printf("Impedance = %d%+di ohm, |X| = %d ohm %+d deg\n", 
@@ -865,11 +831,11 @@ void TCB2_Callback() // currently not used
 	g_adcStorage1[pos] = ADC0_ChannelSelectAndConvert(ADC0_CHANNEL_AIN3);
 //	g_adcStorage2[pos] = ADC0_ChannelSelectAndConvert(ADC0_CHANNEL_AIN4);
 	g_adcStorage3[pos] = ADC0_ChannelSelectAndConvert(ADC0_CHANNEL_AIN7);
-	if(++pos == ADC_STORAGE_SIZE/2)
+	if(++pos == ADC_LEADING_SIZE + ADC_STORAGE_SIZE/2)
 	{
 		g_adcResultReady |= 1; // former half
 	}
-	else if(pos >= ADC_STORAGE_SIZE)
+	else if(pos >= ADC_LEADING_SIZE + ADC_STORAGE_SIZE)
 	{
 		pos = 0;
 		g_adcResultReady |= 2; // latter half
@@ -1174,8 +1140,7 @@ int main(void)
 	
 	ADC_SetPGAGain(0); // lowest gain
 	DSP_LoadCalibrationValue(&param);
-	DDS2_SetFrequency(2, &param); // 2: 100Hz
-	DDS2_SetFrequency(4, &param); // 4: 500Hz
+	DDS2_SetFrequency(param.curFreqIdx, &param); // update frequency to the last setting
 	
 	PrintStatus();
 	
@@ -1224,11 +1189,11 @@ int main(void)
 			// Update Internal Gain for next time
 			uint8_t nextGain = ADC_GetNextGainCh(); // 0-2
 			// Remove DC offset (uint->int)
-			DSP_RemoveDCOffset(&g_adcStorage1[0], ADC_STORAGE_SIZE);
-			DSP_RemoveDCOffset(&g_adcStorage3[0], ADC_STORAGE_SIZE);
+			DSP_RemoveDCOffset(&g_adcStorage1[ADC_LEADING_SIZE], ADC_STORAGE_SIZE );
+			DSP_RemoveDCOffset(&g_adcStorage3[ADC_LEADING_SIZE], ADC_STORAGE_SIZE );
 			for(i=0; i<ADC_STORAGE_SIZE; i++)
 			{
-				PrintADC(i);
+				PrintADC(ADC_LEADING_SIZE + i);
 			}
 			
 			// Update PGA gain for next conv
@@ -1254,21 +1219,36 @@ int main(void)
 			
 			MeasureDCVoltage(&res, &param);
 			
+#if(IIR_FILTER_ENABLE)
+			// Apply IIR filter over REF and MEAS (DC offset removed at the same time)
+			// uint -> int
+			IIR_Apply((int16_t*)g_adcStorage1, ADC_LEADING_SIZE + ADC_STORAGE_SIZE);
+			IIR_Apply((int16_t*)g_adcStorage3, ADC_LEADING_SIZE + ADC_STORAGE_SIZE);
+#else
 			// Remove DC offset (uint->int)
-			DSP_RemoveDCOffset(g_adcStorage1, ADC_STORAGE_SIZE);
-			DSP_RemoveDCOffset(g_adcStorage3, ADC_STORAGE_SIZE);
+			DSP_RemoveDCOffset(&g_adcStorage1[ADC_LEADING_SIZE], ADC_STORAGE_SIZE);
+			DSP_RemoveDCOffset(&g_adcStorage3[ADC_LEADING_SIZE], ADC_STORAGE_SIZE);
+#endif
+			
+#if(ADC_MODE_DEBUG == 3)
+			for(i=ADC_LEADING_SIZE; i<ADC_STORAGE_SIZE; i++)
+			{
+				PrintADC(i);
+			}
+#endif
 			
 			// Analyze data and generate IQ signal
 			DSP_AnalyzeChannelData(
-					g_adcStorage1,  // measured signal
-					g_adcStorage3,  // phase and amplitude ref
+					&g_adcStorage1[ADC_LEADING_SIZE],  // measured signal
+					&g_adcStorage3[ADC_LEADING_SIZE],  // phase and amplitude ref
 					&res, &param);
 			
 			DSP_CalculateImpedance(&res, &param);
 
+#if(DEBUG_PRINT)
 			// Print result to uart
 			DSP_PrintResult(&res, g_freqList[param.curFreqIdx]);
-			
+#endif			
 			
 			// Update PGA gain for next conv
 			ADC_SetPGAGain(nextGain);

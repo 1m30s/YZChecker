@@ -15,8 +15,6 @@ Typical applications include:
 - Measuring output resistance of batteries
 - Educational demonstrations of impedance and transfer functions
 
-
-
 #### Features
 
 - **Measurement on powered circuits**
@@ -52,5 +50,3 @@ See `LICENSE` for details.
 ## Author
 
 Hiroyuki Yamada / [Y-Logic](https://www.y-logic.com/)
-
-
