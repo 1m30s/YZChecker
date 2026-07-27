@@ -13,14 +13,18 @@
 // 0: Normal operation
 // 1: Output adc conv status to PA6 (LUT0)
 
+// Use IIR filter for preprocess
+#define IIR_FILTER_ENABLE 1
+
 // ADC buffer length
 // Note: Storage size must be multiple of signal wavelength
 #if (ADC_MODE_DEBUG == 1 || ADC_MODE_DEBUG == 2)
 #define ADC_LEADING_SIZE  0 // how many samples throw away by filter
 #define ADC_STORAGE_SIZE 400 // samples
 #else
-#define ADC_LEADING_SIZE  256 // how many extra samples needed for impluse filter
+#define ADC_LEADING_SIZE  (IIR_FILTER_ENABLE * 256) // how many extra samples needed for impluse filter
 #define ADC_STORAGE_SIZE 1000 // samples
+#define ADC_AVERAGE_SIZE 512 // profile length
 
 // ADC_STORAGE_SIZE must be multiple of IQ wave length.
 // minimum multiplex : 50Hz and 60Hz = 10Hz (100ms)
@@ -33,9 +37,6 @@
 
 // do not use diff adc for AVR-DB
 #define USE_DIFF_ADC 0
-
-// Use IIR filter for preprocess
-#define IIR_FILTER_ENABLE 1
 
 // Gain on external opamp --> Use g_extAmpGain value
 #define EXT_GAIN (-15.667)

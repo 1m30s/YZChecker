@@ -18,7 +18,7 @@ extern "C" {
 	
 //
 #define IIR_SAMPLE_FS	4096
-#define IIR_DC_OFFSET	2048
+#define IIR_DC_OFFSET	0
 	
 // Initialize IIR filter using pre-defined index.
 void IIR_Init(uint8_t iir_idx);

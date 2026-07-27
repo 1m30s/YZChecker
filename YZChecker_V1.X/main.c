@@ -555,8 +555,8 @@ void   DSP_RemoveDCOffset(int16_t* signal, uint16_t length)
 {
 	int32_t avg = 0;
 	uint16_t i;
-	for(i=0; i<length; i++) avg += signal[i];
-	avg /= length;
+	for(i=0; i<ADC_AVERAGE_SIZE; i++) avg += signal[i];
+	avg /= ADC_AVERAGE_SIZE;
 	for(i=0; i<length; i++)
 	{
 		signal[i] -= avg;
@@ -743,6 +743,8 @@ void DDS2_SetFrequency(uint8_t freqIdx, struct sMeasureParam* pParam)
 	g_adcRefI = g_cosList[freqIdx];
 	g_adcRefQ = g_sinList[freqIdx];
 	
+	// Update IIR filter coefficients
+	IIR_Init(freqIdx);
 }
 
 uint16_t DDS2_GetNextValue()
@@ -908,12 +910,21 @@ static void PrintADC(uint16_t i)
 {
 	uint16_t refLength = g_adcRefI[0];
 	uint16_t refIdx = i%refLength;
-	// Generic
-	printf("%d,%d,%d,%d\n", 
-			g_adcStorage1[i] * -15/ADC_GetPGAGain(), g_adcStorage3[i]*15, // MEAS, REF
-//			(int32_t)g_adcStorage1[i]*g_adcRefI[i]/512, (int32_t)g_adcStorage1[i]*g_adcRefQ[i]/512);
-//			g_adcRefI[i],g_adcRefQ[i]);
-			g_adcRefI[1+refIdx] * 15, g_adcRefQ[1+refIdx] * 15); // REFI, REFQ
+
+	// Gain applied
+	if(0)
+	{
+		printf("%d,%d,%d,%d\n", 
+				g_adcStorage1[i] * -15/ADC_GetPGAGain(), g_adcStorage3[i]*15, // MEAS, REF
+	//			(int32_t)g_adcStorage1[i]*g_adcRefI[i]/512, (int32_t)g_adcStorage1[i]*g_adcRefQ[i]/512);
+	//			g_adcRefI[i],g_adcRefQ[i]);
+				g_adcRefI[1+refIdx] * 15, g_adcRefQ[1+refIdx] * 15); // REFI, REFQ
+	}else{
+		// RAW value
+		printf("%d,%d,%d,%d\n", 
+				g_adcStorage1[i], g_adcStorage3[i], // MEAS, REF
+				g_adcRefI[1+refIdx] , g_adcRefQ[1+refIdx] ); // REFI, REFQ
+	}
 }
 uint8_t MeasureDCOffset(struct sMeasureParam* pParam)
 {
@@ -1100,8 +1111,6 @@ int main(void)
 	//TCB0_OverflowCallbackRegister(TCB0_Callback);
 	TCB0_CaptureCallbackRegister(TCB0_Callback);
 	TCB0_Start();
-//	DDS_SetPhase(1000); // 1kHz
-//	DDS_SetPhase(100); // 100Hz
 	
 	// TCB2: ADC
 	TCB2_CaptureCallbackRegister(TCB2_Callback);
@@ -1219,19 +1228,19 @@ int main(void)
 			
 			MeasureDCVoltage(&res, &param);
 			
+			// Remove DC offset (uint->int)
+			DSP_RemoveDCOffset(&g_adcStorage1, ADC_LEADING_SIZE + ADC_STORAGE_SIZE);
+			DSP_RemoveDCOffset(&g_adcStorage3, ADC_LEADING_SIZE + ADC_STORAGE_SIZE);
 #if(IIR_FILTER_ENABLE)
 			// Apply IIR filter over REF and MEAS (DC offset removed at the same time)
-			// uint -> int
+			IIR_ClearBuffer();
 			IIR_Apply((int16_t*)g_adcStorage1, ADC_LEADING_SIZE + ADC_STORAGE_SIZE);
+			IIR_ClearBuffer();
 			IIR_Apply((int16_t*)g_adcStorage3, ADC_LEADING_SIZE + ADC_STORAGE_SIZE);
-#else
-			// Remove DC offset (uint->int)
-			DSP_RemoveDCOffset(&g_adcStorage1[ADC_LEADING_SIZE], ADC_STORAGE_SIZE);
-			DSP_RemoveDCOffset(&g_adcStorage3[ADC_LEADING_SIZE], ADC_STORAGE_SIZE);
 #endif
 			
 #if(ADC_MODE_DEBUG == 3)
-			for(i=ADC_LEADING_SIZE; i<ADC_STORAGE_SIZE; i++)
+			for(i=ADC_LEADING_SIZE; i<ADC_LEADING_SIZE+ADC_STORAGE_SIZE; i++)
 			{
 				PrintADC(i);
 			}

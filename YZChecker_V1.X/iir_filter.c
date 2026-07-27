@@ -25,15 +25,15 @@ const int16_t g_iirFilterCoeffPreset[FILTER_IDX_SIZE*(FILTER_ORDER+1)*2] = { // 
 10, 0, -10, 16384, -32747, 16363, // 2k
 };
 static int16_t g_iirFilterCoeff[(FILTER_ORDER+1)*2]; // y[-2], y[-1], 
-static int16_t g_iirSampleX[FILTER_ORDER*2];  // for second order filter
-static int16_t g_iirSampleY[FILTER_ORDER*2];  // 
+static int16_t g_iirSampleX[FILTER_ORDER];  // for second order filter
+static int32_t g_iirSampleY[FILTER_ORDER];  // 
 
 // Initialize IIR filter using pre-defined index.
 void IIR_Init(uint8_t iir_idx)
 {
 	uint8_t i;
 	for(i=0; i<(FILTER_ORDER+1)*2; i++){
-		g_iirFilterCoeff[i] = g_iirFilterCoeffPreset[FILTER_IDX_SIZE * iir_idx + i];
+		g_iirFilterCoeff[i] = g_iirFilterCoeffPreset[(FILTER_ORDER+1)*2*iir_idx + i];
 	}
 	IIR_ClearBuffer();
 }
@@ -41,7 +41,8 @@ void IIR_ClearBuffer()
 {
 	uint8_t i;
 	for(i=0; i<FILTER_ORDER; i++) {
-		g_iirSampleX[i] = g_iirSampleY[i] = 0;
+		g_iirSampleX[i] = 0;
+		g_iirSampleY[i] = 0;
 	}
 }
 // Apply IIR filter and overwrite by filtered sample.
@@ -55,19 +56,20 @@ void IIR_Apply(int16_t* sample, uint16_t length)
 	{
 		int16_t x0 = ((int16_t)sample[i]-IIR_DC_OFFSET);
 		
-		val = g_iirFilterCoeff[0] * x0; // b0*x0
-		val += g_iirFilterCoeff[1] * g_iirSampleX[0] ; // b1*x1
-		val += g_iirFilterCoeff[2] * g_iirSampleX[1] ; // b2*x2
-		val -= g_iirFilterCoeff[4] * g_iirSampleY[0] ; // a1*y1
-		val -= g_iirFilterCoeff[5] * g_iirSampleY[1] ; // a2*y2
+		val = (int32_t)g_iirFilterCoeff[0] * x0; // b0*x0
+		//val += g_iirFilterCoeff[1] * g_iirSampleX[0] ; // b1*x1
+		val += (int32_t)g_iirFilterCoeff[2] * g_iirSampleX[1] ; // b2*x2
+		val -= ((int32_t)g_iirFilterCoeff[4] * g_iirSampleY[0]) / 16 ; // a1*y1
+		val -= ((int32_t)g_iirFilterCoeff[5] * g_iirSampleY[1]) / 16 ; // a2*y2
 
-		d = val / 16384; // a0
-
-		// Update
+		// Store keeping 32bit value
 		g_iirSampleX[1] = g_iirSampleX[0];
-		g_iirSampleX[0] = sample;
+		g_iirSampleX[0] = x0;
+
 		g_iirSampleY[1] = g_iirSampleY[0];
-		g_iirSampleY[0] = d;
+		g_iirSampleY[0] = val / 1024;
+		
+		d = val / 16384; // divide by a0
 		
 		sample[i] = d;
 	}
