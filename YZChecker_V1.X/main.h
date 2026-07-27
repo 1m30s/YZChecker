@@ -2,7 +2,7 @@
 
 #define APPL_MSG "YZChecker V1.1 [26/07/25] / Y-Logic\n"
 
-#define ADC_MODE_DEBUG 3
+#define ADC_MODE_DEBUG 0
 // ADC_DEBUG_MODE0
 // 0: Normal operation
 // 1: For test use
@@ -13,7 +13,7 @@
 // 0: Normal operation
 // 1: Output adc conv status to PA6 (LUT0)
 
-// Use IIR filter for preprocess
+// Use IIR filter for preprocess -> runtime config
 #define IIR_FILTER_ENABLE 1
 
 // ADC buffer length
@@ -21,6 +21,7 @@
 #if (ADC_MODE_DEBUG == 1 || ADC_MODE_DEBUG == 2)
 #define ADC_LEADING_SIZE  0 // how many samples throw away by filter
 #define ADC_STORAGE_SIZE 400 // samples
+#define ADC_AVERAGE_SIZE 400 // profile length
 #else
 #define ADC_LEADING_SIZE  (IIR_FILTER_ENABLE * 256) // how many extra samples needed for impluse filter
 #define ADC_STORAGE_SIZE 1000 // samples

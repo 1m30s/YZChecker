@@ -64,6 +64,8 @@ uint8_t EEMEM e_data = 0;
 // --> No ref signal and not use DDS, use pre-calculated buffer to simplify irq routine
 
 
+void _CheckSectionTime(){LCD_CS_SetLow(); _delay_us(10); LCD_CS_SetHigh();}
+
 /////////////////////////////////////////////////////////
 // DDS
 /////////////////////////////////////////////////////////
@@ -429,7 +431,10 @@ struct sMeasureParam
 	
 	// Measure condition
 	uint8_t  curFreqIdx; // current frequency index. actual frequency is g_freqList[curFreqIdx].
-	uint8_t displayMode;
+	uint8_t displayMode; // Mode
+	// 0: Z = A + jB
+	// 1: Z = |X| + deg
+	uint8_t iirEnable; // IIR enable
 	
 	// Measure information
 	uint8_t  dcRange; // 0 (ext divider off), 1(ext divider on)
@@ -489,8 +494,10 @@ void DSP_LoadCalibrationValue(struct sMeasureParam* pStatus)
 		pStatus->calDone = 0;
 	}
 	
+	
 	// non-volatile parameters
 	pStatus->dcRange = 0;
+	if(pStatus->iirEnable > 1) pStatus->iirEnable = 0;
 	if(pStatus->curFreqIdx >= FREQ_LIST_LENGTH || ADC_MODE_DEBUG) pStatus->curFreqIdx = FREQ_IDX_100HZ; // 100Hz
 	if(pStatus->displayMode >= 4) pStatus->displayMode = 0;
 	
@@ -498,10 +505,10 @@ void DSP_LoadCalibrationValue(struct sMeasureParam* pStatus)
 void DSP_Calibrate(struct sMeasureParam* pStatus)
 {
 	// Do calibration
-	
-	pStatus->calDone = 0;
+	// Currently no calibration implemented, so set calDone = 1 to enable storing EEPROM
+	pStatus->calDone = 1;
 
-	if(pStatus->calDone = 1)
+	if(pStatus->calDone == 1)
 	{
 		// Store to EEPROM
 		eeprom_write_block(pStatus, &e_calData, sizeof(struct sMeasureParam));
@@ -989,7 +996,8 @@ void LCD_UpdateLCD(const struct sResultData* pResult, const struct sMeasureParam
 	//                0123456789012345678901234
 //	AQM1248_DrawText("0123456789012345678901234", 0, 0); 
 	char buf[32];
-	sprintf(buf, "Freq = %dHz   Mode = %d     ", g_freqList[pParam->curFreqIdx], pParam->displayMode);
+	//sprintf(buf, "Freq = %dHz   Mode = %d     ", g_freqList[pParam->curFreqIdx], pParam->displayMode);
+	sprintf(buf, "Freq = %dHz   IIR = %d     ", g_freqList[pParam->curFreqIdx], pParam->iirEnable);
 	
 	AQM1248_DrawText(buf, 0, 0);
 	
@@ -1217,6 +1225,7 @@ int main(void)
 		if(g_adcResultReady && (g_adcStop == 1))
 		{
 			g_adcResultReady = 0;
+			_CheckSectionTime(); // 1
 			// Update Internal Gain for next time
 			uint8_t nextGain = ADC_GetNextGainCh(); // 0-2
 			
@@ -1227,17 +1236,22 @@ int main(void)
 			//printf("VDD(1) = %d mV\n", ADC_GetVDD(1));
 			
 			MeasureDCVoltage(&res, &param);
+			_CheckSectionTime(); // 2
 			
 			// Remove DC offset (uint->int)
 			DSP_RemoveDCOffset(&g_adcStorage1, ADC_LEADING_SIZE + ADC_STORAGE_SIZE);
 			DSP_RemoveDCOffset(&g_adcStorage3, ADC_LEADING_SIZE + ADC_STORAGE_SIZE);
-#if(IIR_FILTER_ENABLE)
-			// Apply IIR filter over REF and MEAS (DC offset removed at the same time)
-			IIR_ClearBuffer();
-			IIR_Apply((int16_t*)g_adcStorage1, ADC_LEADING_SIZE + ADC_STORAGE_SIZE);
-			IIR_ClearBuffer();
-			IIR_Apply((int16_t*)g_adcStorage3, ADC_LEADING_SIZE + ADC_STORAGE_SIZE);
-#endif
+			_CheckSectionTime(); // 3
+			
+			if(IIR_FILTER_ENABLE && param.iirEnable)
+			{
+				// Apply IIR filter over REF and MEAS (DC offset removed at the same time)
+				IIR_ClearBuffer();
+				IIR_Apply((int16_t*)g_adcStorage1, ADC_LEADING_SIZE + ADC_STORAGE_SIZE);
+				IIR_ClearBuffer();
+				IIR_Apply((int16_t*)g_adcStorage3, ADC_LEADING_SIZE + ADC_STORAGE_SIZE);
+				_CheckSectionTime(); // 4
+			}
 			
 #if(ADC_MODE_DEBUG == 3)
 			for(i=ADC_LEADING_SIZE; i<ADC_LEADING_SIZE+ADC_STORAGE_SIZE; i++)
@@ -1251,8 +1265,10 @@ int main(void)
 					&g_adcStorage1[ADC_LEADING_SIZE],  // measured signal
 					&g_adcStorage3[ADC_LEADING_SIZE],  // phase and amplitude ref
 					&res, &param);
+			_CheckSectionTime(); // 5
 			
 			DSP_CalculateImpedance(&res, &param);
+			_CheckSectionTime(); // 6
 
 #if(DEBUG_PRINT)
 			// Print result to uart
@@ -1284,6 +1300,7 @@ int main(void)
 					}
 					else if(swState == (SW_SW2 | SW_LONG))
 					{
+						if(IIR_FILTER_ENABLE) param.iirEnable ^= 1;
 					}
 					else if(swState == SW_SW2)
 					{
@@ -1294,8 +1311,9 @@ int main(void)
 			}
 			LCD_UpdateLCD(&res, &param);
 			
+#if(ADC_MODE_DEBUG)
 			_delay_ms(500);
-			
+#endif
 			res.conversionError = 0;
 			g_adcStop = 0; // start next conversion sequence
 		}
